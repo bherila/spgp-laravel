@@ -91,6 +91,31 @@ class EmbeddedRegistrationTest extends TestCase
         $this->artisan('spgp:register-pending-identities')->assertFailed();
     }
 
+    public function test_an_administrator_created_account_gets_its_provider_identity(): void
+    {
+        Http::fake([self::ENDPOINT => Http::response(['contract_version' => 1, 'subject' => '330', 'initial_credential_version' => 0], 201)]);
+        $admin = User::factory()->create(['is_admin' => true, 'oauth_provider' => 'spgp', 'oauth_subject' => '1']);
+
+        $this->actingAs($admin)->postJson('/api/admin/users', [
+            'first_name' => 'Made', 'last_name' => 'ByAdmin', 'email' => 'made@example.test', 'password' => 'a-long-enough-password-1',
+        ])->assertCreated()->assertJsonPath('oauth_subject', null);
+
+        $user = User::where('email', 'made@example.test')->sole();
+        $this->assertSame('330', $user->oauth_subject);
+        $this->assertNotNull($user->registration_id);
+        Http::assertSent(fn (Request $request): bool => $request['email'] === 'made@example.test' && $request['name'] === 'Made ByAdmin');
+    }
+
+    public function test_the_create_user_command_gives_the_account_its_provider_identity(): void
+    {
+        Http::fake([self::ENDPOINT => Http::response(['contract_version' => 1, 'subject' => '331', 'initial_credential_version' => 0], 201)]);
+
+        $this->artisan('user:create', ['email' => 'cli@example.test', '--first-name' => 'Cli', '--last-name' => 'Made', '--password' => 'a-long-enough-password-1'])
+            ->assertSuccessful();
+
+        $this->assertSame('331', User::where('email', 'cli@example.test')->sole()->oauth_subject);
+    }
+
     public function test_local_sign_in_registers_and_signs_in_without_the_provider(): void
     {
         config(['auth.sign_in' => 'local']);

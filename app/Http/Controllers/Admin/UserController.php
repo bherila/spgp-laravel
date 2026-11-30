@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\ProviderRegistration;
+use App\Support\SignIn;
 use BWH\Auth\Models\AuthAuditLog;
 use BWH\Auth\OAuth\Session\RememberedProviderLogins;
 use BWH\Auth\Support\PasswordChangeSessions;
@@ -68,7 +70,14 @@ class UserController extends Controller
         // Admin-created users are considered verified
         $user->markEmailAsVerified();
 
-        return response()->json($user, 201);
+        // Under embedded sign-in the person signs in at the provider, so the account needs its
+        // provider identity too. If the provider cannot be reached, the scheduled
+        // spgp:register-pending-identities finishes it.
+        if (SignIn::embedded()) {
+            app(ProviderRegistration::class)->register($user);
+        }
+
+        return response()->json($user->fresh(), 201);
     }
 
     /**
