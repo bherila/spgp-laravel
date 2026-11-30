@@ -12,6 +12,7 @@ use BWH\Auth\Support\PasswordChangeSessions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -99,6 +100,23 @@ class UserController extends Controller
             'is_admin' => ['sometimes', 'boolean'],
             'password' => ['sometimes', 'string', 'min:8', 'max:1024'],
         ]);
+
+        // Under embedded sign-in the provider owns the sign-in address and password: a change
+        // here would not reach it, and the next sign-in would overwrite the address. The editor
+        // always sends the address, so only a different one is refused.
+        if (SignIn::embedded()) {
+            $errors = [];
+            if (array_key_exists('email', $validated) && strcasecmp($validated['email'], (string) $user->email) !== 0) {
+                $errors['email'] = 'The sign-in address is managed at the identity provider (/auth/admin/users).';
+            }
+            if (array_key_exists('password', $validated)) {
+                $errors['password'] = 'Passwords are managed at the identity provider (/auth/admin/users).';
+            }
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+            unset($validated['email']);
+        }
 
         $newPassword = $validated['password'] ?? null;
 

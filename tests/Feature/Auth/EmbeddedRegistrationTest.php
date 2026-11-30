@@ -116,6 +116,25 @@ class EmbeddedRegistrationTest extends TestCase
         $this->assertSame('331', User::where('email', 'cli@example.test')->sole()->oauth_subject);
     }
 
+    public function test_the_admin_editor_refuses_sign_in_credential_changes_but_keeps_other_edits(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $member = User::factory()->create(['email' => 'member@example.test', 'first_name' => 'Old']);
+        $hash = $member->getAuthPassword();
+
+        $this->actingAs($admin)->putJson("/api/admin/users/{$member->id}", ['email' => 'other@example.test'])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->actingAs($admin)->putJson("/api/admin/users/{$member->id}", ['email' => 'member@example.test', 'password' => 'a-new-password-123'])
+            ->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->assertSame('member@example.test', $member->fresh()->email);
+        $this->assertSame($hash, $member->fresh()->getAuthPassword());
+
+        // The editor always sends the unchanged address with a name edit.
+        $this->actingAs($admin)->putJson("/api/admin/users/{$member->id}", ['email' => 'Member@Example.test', 'first_name' => 'New'])->assertOk();
+        $this->assertSame('New', $member->fresh()->first_name);
+        $this->assertSame('member@example.test', $member->fresh()->email);
+    }
+
     public function test_local_sign_in_registers_and_signs_in_without_the_provider(): void
     {
         config(['auth.sign_in' => 'local']);
