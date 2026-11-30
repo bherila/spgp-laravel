@@ -2,11 +2,12 @@
 
 namespace App\Console\Commands;
 
+use BWH\AuthManager\Providers\EmbeddedServiceProvider;
 use Illuminate\Console\Command;
 
 /**
- * Fails a deploy whose identity provider signing keys are missing or kept inside the
- * application. The deploy replaces storage/ with the release's copy (rsync --delete), so keys
+ * Fails a deploy where the identity provider is not loaded, or whose signing keys are missing
+ * or kept inside the application. The deploy replaces storage/ with the release's copy (rsync --delete), so keys
  * there would not survive it. See docs/embedded-auth.md.
  */
 class CheckAuthDeployable extends Command
@@ -17,6 +18,10 @@ class CheckAuthDeployable extends Command
 
     public function handle(): int
     {
+        if (! app()->providerIsLoaded(EmbeddedServiceProvider::class)) {
+            return $this->refuse('The identity provider is not loaded: APP_URL must be set in the environment (App\\Providers\\EmbeddedAuthServiceProvider).');
+        }
+
         $configured = config('auth-manager-embedded.keys_path');
         if (! is_string($configured) || $configured === '') {
             return $this->refuse('AUTH_MANAGER_EMBEDDED_KEYS_PATH must name a directory outside the application; the default is under storage/.');
