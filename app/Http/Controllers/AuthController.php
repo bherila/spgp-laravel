@@ -5,9 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\InviteCode;
 use App\Models\User;
 use BWH\Auth\Concerns\LogsAuthEvents;
+use BWH\Auth\Concerns\ThrottlesLoginAttempts;
 use BWH\Auth\Models\AuthAuditLog;
 use BWH\Auth\Support\ClientIp;
+use BWH\Auth\Support\LoginThrottleState;
 use BWH\Auth\Support\PasswordChangeSessions;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -19,6 +23,7 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 class AuthController extends Controller
 {
     use LogsAuthEvents;
+    use ThrottlesLoginAttempts;
 
     /**
      * Show the login form.
@@ -100,12 +105,32 @@ class AuthController extends Controller
     /**
      * Handle login request.
      */
-    public function login(Request $request)
+    public function login(Request $request): JsonResponse|RedirectResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
         ]);
+
+        // Brute-force lockout from the auth package: it counts this email + IP's
+        // `login_failed` rows in auth_audit_log (written below). Inspect before
+        // checking the password, so a locked key is refused without one.
+        $throttle = $this->inspectLoginThrottle($request, email: $credentials['email']);
+
+        if ($throttle->locked) {
+            $this->auditLoginBlocked($request, email: $credentials['email'], state: $throttle);
+
+            $message = 'Too many failed login attempts. Please try again in '.$this->lockoutMinutes($throttle).' minutes.';
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'errors' => ['email' => [$message]],
+                ], 429);
+            }
+
+            return back()->withErrors(['email' => $message])->onlyInput('email');
+        }
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
@@ -131,6 +156,14 @@ class AuthController extends Controller
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
         ])->onlyInput('email');
+    }
+
+    /**
+     * Whole minutes until the package lockout lifts, never fewer than one.
+     */
+    private function lockoutMinutes(LoginThrottleState $throttle): int
+    {
+        return max(1, (int) ceil($throttle->availableInSeconds() / 60));
     }
 
     /**

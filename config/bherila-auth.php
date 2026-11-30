@@ -27,6 +27,16 @@ return [
         'admin_ability' => env('BHERILA_AUTH_AUDIT_ADMIN_ABILITY'),
     ],
 
+    'throttle' => [
+        // Lockout on failed password logins, counted from auth_audit_log rows, so it needs the
+        // database audit driver above. AuthController::login checks it before the password.
+        'enabled' => env('BHERILA_AUTH_THROTTLE_ENABLED', true),
+        'max_attempts' => env('BHERILA_AUTH_THROTTLE_MAX_ATTEMPTS', 5),
+        'decay_minutes' => env('BHERILA_AUTH_THROTTLE_DECAY_MINUTES', 15),
+        // Per account + source pair, so a sprayer cannot lock an account out from elsewhere.
+        'key' => env('BHERILA_AUTH_THROTTLE_KEY', 'email_ip'),
+    ],
+
     'password_resets' => [
         'reset_url' => env('BHERILA_AUTH_PASSWORD_RESET_URL', env('APP_URL', '').'/reset-password/{token}?email={email}'),
         'request_url' => env('BHERILA_AUTH_PASSWORD_REQUEST_URL', '/forgot-password'),
