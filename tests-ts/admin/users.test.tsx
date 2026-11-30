@@ -47,9 +47,11 @@ it('updates a user with the shared JSON/CSRF client and refreshes after success'
   expect(options.credentials).toBe('same-origin');
   expect(options.headers.get('X-CSRF-TOKEN')).toBe('test-csrf');
   expect(options.headers.get('Content-Type')).toBe('application/json');
+  // The sign-in address and password belong to the identity provider, so neither is sent.
   expect(JSON.parse(options.body)).toEqual({
-    first_name: 'Updated', last_name: 'Example', email: user.email, is_admin: false,
+    first_name: 'Updated', last_name: 'Example', is_admin: false,
   });
+  expect(screen.queryByLabelText(/New Password/)).not.toBeInTheDocument();
 });
 
 it('shows server validation errors without retrying or refreshing the list', async () => {
