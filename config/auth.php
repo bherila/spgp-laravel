@@ -22,6 +22,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Sign-in Mode
+    |--------------------------------------------------------------------------
+    |
+    | 'local' checks passwords and passkeys here. 'embedded' mounts the identity
+    | provider at /auth and signs people in through it (App\Support\SignIn).
+    |
+    */
+
+    'sign_in' => env('AUTH_SIGN_IN') === 'embedded' ? 'embedded' : 'local',
+
+    /*
+    |--------------------------------------------------------------------------
     | Authentication Guards
     |--------------------------------------------------------------------------
     |

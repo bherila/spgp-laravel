@@ -16,6 +16,8 @@ import {
 type NavbarProps = {
   authenticated: boolean;
   isAdmin: boolean;
+  /** Set under embedded sign-in: the provider's settings page owns passwords and passkeys. */
+  accountSettingsUrl?: string | null;
 };
 
 type ThemeMode = 'system' | 'dark' | 'light';
@@ -27,7 +29,7 @@ function applyTheme(mode: ThemeMode) {
   root.classList.toggle('dark', isDark);
 }
 
-export default function Navbar({ authenticated, isAdmin }: NavbarProps) {
+export default function Navbar({ authenticated, isAdmin, accountSettingsUrl = null }: NavbarProps) {
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -150,17 +152,27 @@ export default function Navbar({ authenticated, isAdmin }: NavbarProps) {
               </button>
               {userMenuOpen && (
                 <div className='absolute top-full right-0 mt-1 w-auto min-w-[10rem] bg-background border rounded-md shadow-lg z-50'>
-                  <button
-                    type='button'
-                    onClick={() => {
-                      setUserMenuOpen(false);
-                      setAccountSettingsOpen(true);
-                    }}
-                    className='block w-full text-left px-4 py-2 text-sm hover:bg-muted whitespace-nowrap'
-                  >
-                    <Key className='w-4 h-4 inline mr-2' />
-                    Account Settings
-                  </button>
+                  {accountSettingsUrl ? (
+                    <a
+                      href={accountSettingsUrl}
+                      className='block w-full text-left px-4 py-2 text-sm hover:bg-muted whitespace-nowrap'
+                    >
+                      <Key className='w-4 h-4 inline mr-2' />
+                      Account Settings
+                    </a>
+                  ) : (
+                    <button
+                      type='button'
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setAccountSettingsOpen(true);
+                      }}
+                      className='block w-full text-left px-4 py-2 text-sm hover:bg-muted whitespace-nowrap'
+                    >
+                      <Key className='w-4 h-4 inline mr-2' />
+                      Account Settings
+                    </button>
+                  )}
                   <form method='POST' action='/logout' className='block'>
                     <input type='hidden' name='_token' value={document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''} />
                     <button type='submit' className='block w-full text-left px-4 py-2 text-sm hover:bg-muted whitespace-nowrap'>
@@ -287,7 +299,8 @@ export default function Navbar({ authenticated, isAdmin }: NavbarProps) {
         </div>
       )}
 
-      {/* Account Settings Dialog */}
+      {/* Account Settings Dialog: local sign-in only. Under embedded sign-in the provider owns these. */}
+      {!accountSettingsUrl && (
       <Dialog open={accountSettingsOpen} onOpenChange={setAccountSettingsOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
@@ -357,6 +370,7 @@ export default function Navbar({ authenticated, isAdmin }: NavbarProps) {
           </div>
         </DialogContent>
       </Dialog>
+      )}
     </nav>
   );
 }

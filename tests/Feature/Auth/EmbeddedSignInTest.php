@@ -1,0 +1,104 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\User;
+use BWH\AuthManager\Embedded\EmbeddedContext;
+use BWH\AuthManager\Models\User as ProviderUser;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\EmbeddedAuthTestCase;
+
+/**
+ * The provider mounted at /auth under AUTH_SIGN_IN=embedded: sign-in goes through it, the
+ * local credential pages are gone, and the one-time import moves this application's
+ * accounts and passkeys into it with the host configuration in config/auth-manager-embedded.php.
+ */
+class EmbeddedSignInTest extends EmbeddedAuthTestCase
+{
+    public function test_the_provider_is_mounted_and_login_goes_through_it(): void
+    {
+        $this->registerClient();
+
+        $this->get('/auth/login')->assertOk();
+        $this->get('/login')->assertRedirectContains(self::ORIGIN.'/auth/oauth/authorize');
+        // Served, and refusing a response for a flow this session never started.
+        $this->get('/oauth/callback')->assertForbidden();
+    }
+
+    public function test_local_credential_pages_are_not_served(): void
+    {
+        $this->get('/forgot-password')->assertNotFound();
+        $this->get('/reset-password/a-token')->assertNotFound();
+        $this->post('/login', ['email' => 'a@example.test', 'password' => 'x'])->assertStatus(405);
+        $this->postJson('/api/passkeys/auth/options')->assertNotFound();
+        $this->postJson('/api/auth/forgot-password', ['email' => 'a@example.test'])->assertNotFound();
+        $this->get('/register')->assertOk();
+    }
+
+    public function test_the_import_moves_accounts_with_their_passkeys_and_binds_them(): void
+    {
+        [$client] = $this->registerClient();
+        $owner = User::factory()->create(['first_name' => 'Pat', 'last_name' => 'Owner', 'email' => 'owner@example.test', 'is_admin' => true]);
+        $member = User::factory()->create(['first_name' => 'Sam', 'last_name' => 'Member', 'email' => 'member@example.test']);
+        $credentialId = base64_encode(random_bytes(32));
+        DB::table('auth_passkeys')->insert([
+            'user_id' => $owner->getKey(),
+            'credential_id' => $credentialId,
+            'credential_id_hash' => hash('sha256', $credentialId),
+            'public_key' => base64_encode(random_bytes(64)),
+            'counter' => 7,
+            'aaguid' => '00000000-0000-0000-0000-000000000000',
+            'rp_id' => '127.0.0.1',
+            'name' => 'Laptop',
+            'transports' => json_encode(['internal']),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $passkeyOptions = ['--copy-passkeys' => true, '--rp-id' => '127.0.0.1', '--origin' => self::ORIGIN];
+
+        // The dry run changes nothing.
+        $this->assertImport($passkeyOptions);
+        $this->assertNull($owner->fresh()->oauth_subject);
+
+        $this->assertImport([...$passkeyOptions, '--apply' => true]);
+
+        foreach ([$owner, $member] as $account) {
+            $account->refresh();
+            $this->assertSame('spgp', $account->oauth_provider);
+            $this->assertSame((string) $account->getKey(), $account->oauth_subject);
+        }
+        $this->assertSame(1, (int) DB::table('local_identity_migrations')->where('user_id', $owner->getKey())->value('passkeys_copied'));
+        $this->assertSame((string) $client->getKey(), DB::table('local_identity_migrations')->where('user_id', $member->getKey())->value('client_id'));
+
+        app(EmbeddedContext::class)->run(function () use ($owner, $member): void {
+            $provider = ProviderUser::query()->findOrFail($owner->getKey());
+            $this->assertSame('Pat Owner', $provider->name);
+            $this->assertSame('owner@example.test', $provider->email);
+            $this->assertSame($owner->getAuthPassword(), $provider->getAuthPassword());
+            $this->assertSame('Sam Member', ProviderUser::query()->findOrFail($member->getKey())->name);
+            $this->assertSame(1, DB::table('webauthn_credentials')->where('user_id', $owner->getKey())->count());
+        });
+
+        // Rerunning is a verified no-op.
+        $this->assertImport([...$passkeyOptions, '--apply' => true]);
+    }
+
+    /** @param  array<string, mixed>  $options */
+    private function assertImport(array $options): void
+    {
+        $exit = Artisan::call('auth-manager:import-host-identities', [...$options, '--json' => true]);
+        $this->assertSame(0, $exit, Artisan::output());
+    }
+
+    public function test_the_deploy_check_refuses_signing_keys_under_storage(): void
+    {
+        $this->artisan('spgp:sign-in-mode', ['--assert-deployable' => true])->expectsOutput('embedded')->assertSuccessful();
+
+        config(['auth-manager-embedded.keys_path' => storage_path('app/private/auth-manager/oauth')]);
+        $this->artisan('spgp:sign-in-mode', ['--assert-deployable' => true])->assertFailed();
+
+        config(['auth-manager-embedded.keys_path' => null]);
+        $this->artisan('spgp:sign-in-mode', ['--assert-deployable' => true])->assertFailed();
+    }
+}

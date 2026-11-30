@@ -20,6 +20,8 @@
     <php>
         <env name="APP_KEY" value="base64:2fl+K9kGZYSY6ytAtpKr6EonZcgOkInGo9pWun/clVs="/>
         <env name="APP_ENV" value="testing"/>
+        <!-- As in CI (.env.example). Set here so a local .env cannot leak a real origin into tests. -->
+        <env name="APP_URL" value="http://localhost"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

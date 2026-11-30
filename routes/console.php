@@ -14,3 +14,10 @@ Schedule::command('bherila-auth:prune-audit-log')
     ->onOneServer()
     ->withoutOverlapping()
     ->runInBackground();
+
+// Under embedded sign-in, finish provider registration for any account whose identity was
+// not created at registration time (an outage or a timeout). Does nothing under local sign-in.
+Schedule::command('spgp:register-pending-identities')
+    ->everyFiveMinutes()
+    ->onOneServer()
+    ->withoutOverlapping();
