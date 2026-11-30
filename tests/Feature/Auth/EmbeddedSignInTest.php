@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\EmbeddedAuthTestCase;
 
 /**
- * The provider mounted at /auth under AUTH_SIGN_IN=embedded: sign-in goes through it, the
+ * The provider mounted at /auth: sign-in goes through it, the
  * local credential pages are gone, and the one-time import moves this application's
  * accounts and passkeys into it with the host configuration in config/auth-manager-embedded.php.
  */
@@ -91,14 +91,20 @@ class EmbeddedSignInTest extends EmbeddedAuthTestCase
         $this->assertSame(0, $exit, Artisan::output());
     }
 
-    public function test_the_deploy_check_refuses_signing_keys_under_storage(): void
+    public function test_the_deploy_check_refuses_signing_keys_that_a_deploy_would_wipe(): void
     {
-        $this->artisan('spgp:sign-in-mode', ['--assert-deployable' => true])->expectsOutput('embedded')->assertSuccessful();
+        $this->artisan('spgp:check-auth-deployable')->assertSuccessful();
 
         config(['auth-manager-embedded.keys_path' => storage_path('app/private/auth-manager/oauth')]);
-        $this->artisan('spgp:sign-in-mode', ['--assert-deployable' => true])->assertFailed();
+        $this->artisan('spgp:check-auth-deployable')->assertFailed();
+
+        config(['auth-manager-embedded.keys_path' => base_path('keys')]);
+        $this->artisan('spgp:check-auth-deployable')->assertFailed();
 
         config(['auth-manager-embedded.keys_path' => null]);
-        $this->artisan('spgp:sign-in-mode', ['--assert-deployable' => true])->assertFailed();
+        $this->artisan('spgp:check-auth-deployable')->assertFailed();
+
+        config(['auth-manager-embedded.keys_path' => $this->keysDirectory.'/missing']);
+        $this->artisan('spgp:check-auth-deployable')->assertFailed();
     }
 }

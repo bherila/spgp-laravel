@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\ProviderRegistration;
-use App\Support\SignIn;
 use BWH\Auth\Models\AuthAuditLog;
 use BWH\Auth\OAuth\Session\RememberedProviderLogins;
 use BWH\Auth\Support\PasswordChangeSessions;
@@ -71,12 +70,10 @@ class UserController extends Controller
         // Admin-created users are considered verified
         $user->markEmailAsVerified();
 
-        // Under embedded sign-in the person signs in at the provider, so the account needs its
-        // provider identity too. If the provider cannot be reached, the scheduled
-        // spgp:register-pending-identities finishes it.
-        if (SignIn::embedded()) {
-            app(ProviderRegistration::class)->register($user);
-        }
+        // The person signs in at the provider, so the account needs its provider identity too.
+        // If the provider cannot be reached, the scheduled spgp:register-pending-identities
+        // finishes it.
+        app(ProviderRegistration::class)->register($user);
 
         return response()->json($user->fresh(), 201);
     }
@@ -101,22 +98,20 @@ class UserController extends Controller
             'password' => ['sometimes', 'string', 'min:8', 'max:1024'],
         ]);
 
-        // Under embedded sign-in the provider owns the sign-in address and password: a change
-        // here would not reach it, and the next sign-in would overwrite the address. The editor
-        // always sends the address, so only a different one is refused.
-        if (SignIn::embedded()) {
-            $errors = [];
-            if (array_key_exists('email', $validated) && strcasecmp($validated['email'], (string) $user->email) !== 0) {
-                $errors['email'] = 'The sign-in address is managed at the identity provider (/auth/admin/users).';
-            }
-            if (array_key_exists('password', $validated)) {
-                $errors['password'] = 'Passwords are managed at the identity provider (/auth/admin/users).';
-            }
-            if ($errors !== []) {
-                throw ValidationException::withMessages($errors);
-            }
-            unset($validated['email']);
+        // The provider owns the sign-in address and password: a change here would not reach it,
+        // and the next sign-in would overwrite the address. Older editors send the unchanged
+        // address, so only a different one is refused.
+        $errors = [];
+        if (array_key_exists('email', $validated) && strcasecmp($validated['email'], (string) $user->email) !== 0) {
+            $errors['email'] = 'The sign-in address is managed at the identity provider (/auth/admin/users).';
         }
+        if (array_key_exists('password', $validated)) {
+            $errors['password'] = 'Passwords are managed at the identity provider (/auth/admin/users).';
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+        unset($validated['email']);
 
         $newPassword = $validated['password'] ?? null;
 

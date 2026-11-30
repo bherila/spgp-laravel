@@ -26,7 +26,6 @@ class EmbeddedRegistrationTest extends TestCase
         parent::setUp();
         $this->withoutMiddleware(ValidateCsrfToken::class);
         config([
-            'auth.sign_in' => 'embedded',
             'bherila-auth.oauth_client.provider' => 'spgp',
             'bherila-auth.oauth_client.base_url' => 'https://app.example.test/auth',
             'bherila-auth.oauth_client.client_id' => 'spgp-client',
@@ -133,19 +132,6 @@ class EmbeddedRegistrationTest extends TestCase
         $this->actingAs($admin)->putJson("/api/admin/users/{$member->id}", ['email' => 'Member@Example.test', 'first_name' => 'New'])->assertOk();
         $this->assertSame('New', $member->fresh()->first_name);
         $this->assertSame('member@example.test', $member->fresh()->email);
-    }
-
-    public function test_local_sign_in_registers_and_signs_in_without_the_provider(): void
-    {
-        config(['auth.sign_in' => 'local']);
-
-        $this->post('/register', $this->form())->assertRedirect('/dashboard');
-
-        $user = User::where('email', 'new@example.test')->sole();
-        $this->assertAuthenticatedAs($user);
-        $this->assertNull($user->oauth_subject);
-        $this->assertNull($user->registration_id);
-        Http::assertNothingSent();
     }
 
     /** @return array<string, string> */

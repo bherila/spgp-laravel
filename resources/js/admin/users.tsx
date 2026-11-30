@@ -74,7 +74,6 @@ export function AdminUsers({ initialUsers }: AdminUsersProps) {
   const [formLastName, setFormLastName] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formIsAdmin, setFormIsAdmin] = useState(false);
-  const [formPassword, setFormPassword] = useState('');
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -133,14 +132,9 @@ export function AdminUsers({ initialUsers }: AdminUsersProps) {
       const body: Record<string, unknown> = {
         first_name: formFirstName,
         last_name: formLastName,
-        email: formEmail,
         is_admin: formIsAdmin,
       };
-      
-      if (formPassword) {
-        body.password = formPassword;
-      }
-      
+
       await apiRequest<void>(`/api/admin/users/${selectedUser.id}`, {
         method: 'PUT',
         json: body,
@@ -184,7 +178,6 @@ export function AdminUsers({ initialUsers }: AdminUsersProps) {
     setFormLastName(user.last_name ?? '');
     setFormEmail(user.email);
     setFormIsAdmin(user.is_admin);
-    setFormPassword('');
     setFormError(null);
     setEditModalOpen(true);
   };
@@ -377,24 +370,11 @@ export function AdminUsers({ initialUsers }: AdminUsersProps) {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="edit-email">Email</Label>
-                <Input
-                  id="edit-email"
-                  type="email"
-                  value={formEmail}
-                  onChange={(e) => setFormEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-password">New Password (leave blank to keep current)</Label>
-                <Input
-                  id="edit-password"
-                  type="password"
-                  value={formPassword}
-                  onChange={(e) => setFormPassword(e.target.value)}
-                  minLength={8}
-                  placeholder="••••••••"
-                />
+                <Input id="edit-email" type="email" value={formEmail} readOnly disabled />
+                <p className="text-xs text-muted-foreground">
+                  The sign-in address and password are managed in the identity provider&apos;s{' '}
+                  <a className="underline" href="/auth/admin/users">user admin</a>.
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 <input

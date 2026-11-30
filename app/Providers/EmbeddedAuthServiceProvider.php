@@ -2,23 +2,17 @@
 
 namespace App\Providers;
 
-use App\Support\SignIn;
 use BWH\AuthManager\Providers\EmbeddedServiceProvider;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The installed identity provider stays inert until AUTH_SIGN_IN=embedded. Package
- * discovery is off for it and for Passport (composer.json extra.laravel.dont-discover),
- * so under local sign-in nothing is mounted at /auth and Passport never boots.
+ * Registers the identity provider embedded at /auth. Package discovery is off for it and for
+ * Passport (composer.json extra.laravel.dont-discover), so it is registered here, first.
  */
 class EmbeddedAuthServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        if (! SignIn::embedded()) {
-            return;
-        }
-
         $this->app->register(EmbeddedServiceProvider::class);
 
         // SQLite index names are database-wide, so the provider's users table must not

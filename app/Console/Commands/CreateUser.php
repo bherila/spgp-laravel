@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use App\Services\Auth\ProviderRegistration;
-use App\Support\SignIn;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -83,8 +82,8 @@ class CreateUser extends Command
             'is_admin' => $isAdmin ? true : false,
         ]);
 
-        // Under embedded sign-in the person signs in at the provider, so it needs the identity too.
-        if (SignIn::embedded() && ! app(ProviderRegistration::class)->register($user)) {
+        // The person signs in at the provider, so the account needs its provider identity too.
+        if (! app(ProviderRegistration::class)->register($user)) {
             $this->warn('The identity provider could not be reached; spgp:register-pending-identities will finish this account.');
         }
 

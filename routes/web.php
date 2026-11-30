@@ -10,7 +10,6 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PassRequestController;
 use App\Providers\AppServiceProvider;
-use App\Support\SignIn;
 use Illuminate\Support\Facades\Route;
 
 // Home page - redirect based on auth status
@@ -22,43 +21,22 @@ Route::get('/', function () {
     return redirect('/login');
 });
 
-// Registration stays here under both sign-in modes: the invite code and the agreement are
-// this application's admission rules. Under embedded sign-in it also creates the person's
-// identity at the provider (App\Services\Auth\ProviderRegistration).
+// Registration stays here: the invite code and the agreement are this application's admission
+// rules. It also creates the person's identity at the provider (App\Services\Auth\ProviderRegistration).
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])
         ->middleware('throttle:'.AppServiceProvider::REGISTER_LIMITER);
 });
 
-if (SignIn::embedded()) {
-    // Embedded sign-in: the provider at /auth checks credentials and owns recovery, so
-    // there is no local password form, reset or passkey login here.
-    Route::get('/login', [ProviderLoginController::class, 'redirect'])->middleware('guest')->name('login');
-    // Not guest-only: the package refuses a response for a flow this session did not start.
-    Route::get('/oauth/callback', [ProviderLoginController::class, 'callback'])
-        ->middleware('throttle:30,1,oauth-callback')->name('oauth.callback');
-    // Outside `auth`, so a page left open past its session still ends the provider's session.
-    Route::post('/logout', [ProviderLoginController::class, 'logout'])->name('logout');
-} else {
-    // Local sign-in (guest only).
-    Route::middleware('guest')->group(function () {
-        Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-        // Each form post has its own named limiter (AppServiceProvider), so its buckets are its own.
-        Route::post('/login', [AuthController::class, 'login'])
-            ->middleware('throttle:'.AppServiceProvider::LOGIN_LIMITER);
-
-        // Password reset routes
-        Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-        Route::post('/forgot-password', [AuthController::class, 'sendResetLinkEmail'])->name('password.email')
-            ->middleware('throttle:'.AppServiceProvider::FORGOT_PASSWORD_LIMITER);
-        Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
-        Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update')
-            ->middleware('throttle:'.AppServiceProvider::RESET_PASSWORD_LIMITER);
-    });
-
-    Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
-}
+// Sign-in goes through the identity provider embedded at /auth, which checks passwords, emailed
+// codes and passkeys and owns recovery (docs/embedded-auth.md).
+Route::get('/login', [ProviderLoginController::class, 'redirect'])->middleware('guest')->name('login');
+// Not guest-only: the package refuses a response for a flow this session did not start.
+Route::get('/oauth/callback', [ProviderLoginController::class, 'callback'])
+    ->middleware('throttle:30,1,oauth-callback')->name('oauth.callback');
+// Outside `auth`, so a page left open past its session still ends the provider's session.
+Route::post('/logout', [ProviderLoginController::class, 'logout'])->name('logout');
 
 // Authenticated View routes
 Route::middleware('auth')->group(function () {

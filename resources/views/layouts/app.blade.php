@@ -29,7 +29,7 @@
       <div id="navbar" 
         data-authenticated="{{ auth()->check() ? 'true' : 'false' }}" 
         data-is-admin="{{ auth()->check() && auth()->user()->isAdmin() ? 'true' : 'false' }}" 
-        data-account-settings-url="{{ \App\Support\SignIn::accountSettingsUrl() ?? '' }}" 
+        data-account-settings-url="{{ \App\Support\IdentityProvider::settingsUrl() }}" 
       />
     </header>
 

@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Services\PassRequests\ApiAccess;
-use BWH\Auth\Support\RateLimits;
 use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -18,17 +17,8 @@ use Symfony\Component\Mailer\Transport\Dsn;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /** `POST /login`: per normalized email + IP, with a per-IP ceiling. */
-    public const string LOGIN_LIMITER = 'auth-login';
-
     /** `POST /register`: per IP (each request can create an account and spend an invite). */
     public const string REGISTER_LIMITER = 'auth-register';
-
-    /** `POST /forgot-password`: per normalized email and per IP (each request can email a link). */
-    public const string FORGOT_PASSWORD_LIMITER = 'auth-forgot-password';
-
-    /** `POST /reset-password`: per IP (each request checks a reset token). */
-    public const string RESET_PASSWORD_LIMITER = 'auth-reset-password';
 
     /**
      * Register any application services.
@@ -69,42 +59,13 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Named limiters for the guest auth form posts in routes/web.php.
-     *
-     * Each route has its own limiter, so its buckets never share a counter with another
-     * route's: Laravel keys a named limiter's buckets by the limiter name. Within one
-     * limiter each dimension is a separate bucket, prefixed with its dimension, and a request
-     * is refused when any of them is exhausted. Addresses are folded and hashed by the
-     * auth package's {@see RateLimits::emailKey()} before they become cache keys.
-     *
-     * Every attempt counts, whatever its outcome. Brute force against one account is also
-     * bounded by the auth package's audit-log lockout in AuthController::login.
+     * The named limiter for registration (`POST /register`), the one guest form post left here:
+     * sign-in and recovery belong to the identity provider at /auth, which throttles its own.
+     * Every attempt counts, whatever its outcome.
      */
     private function configureAuthRateLimiting(): void
     {
-        RateLimiter::for(self::LOGIN_LIMITER, fn (Request $request): array => [
-            Limit::perMinute(5)
-                ->by('email-ip:'.RateLimits::emailKey($request).'|'.$request->ip())
-                ->response(self::throttledAuthResponse()),
-            Limit::perMinute(20)
-                ->by('ip:'.$request->ip())
-                ->response(self::throttledAuthResponse()),
-        ]);
-
         RateLimiter::for(self::REGISTER_LIMITER, fn (Request $request): Limit => Limit::perHour(10)
-            ->by('ip:'.$request->ip())
-            ->response(self::throttledAuthResponse()));
-
-        RateLimiter::for(self::FORGOT_PASSWORD_LIMITER, fn (Request $request): array => [
-            Limit::perMinute(3)
-                ->by('email:'.RateLimits::emailKey($request))
-                ->response(self::throttledAuthResponse()),
-            Limit::perHour(10)
-                ->by('ip:'.$request->ip())
-                ->response(self::throttledAuthResponse()),
-        ]);
-
-        RateLimiter::for(self::RESET_PASSWORD_LIMITER, fn (Request $request): Limit => Limit::perHour(10)
             ->by('ip:'.$request->ip())
             ->response(self::throttledAuthResponse()));
     }

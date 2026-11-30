@@ -45,19 +45,9 @@ class BladeViewTest extends ViteTestCase
     // Guest / Auth views
     // ============================================================
 
-    public function test_login_view_loads(): void
-    {
-        $this->get('/login')->assertStatus(200);
-    }
-
     public function test_register_view_loads(): void
     {
         $this->get('/register')->assertStatus(200);
-    }
-
-    public function test_forgot_password_view_loads(): void
-    {
-        $this->get('/forgot-password')->assertStatus(200);
     }
 
     // ============================================================

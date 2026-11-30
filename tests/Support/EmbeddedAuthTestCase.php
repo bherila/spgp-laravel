@@ -15,7 +15,7 @@ use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
- * A real provider mounted at /auth (AUTH_SIGN_IN=embedded), sharing this test's in-memory
+ * A real provider mounted at /auth, sharing this test's in-memory
  * SQLite database as production shares the MariaDB one: prefixed provider tables beside
  * this application's.
  */
@@ -34,7 +34,6 @@ abstract class EmbeddedAuthTestCase extends TestCase
     {
         $this->keysDirectory = sys_get_temp_dir().'/spgp-embedded-'.Str::uuid();
         foreach ([
-            'AUTH_SIGN_IN' => 'embedded',
             'APP_URL' => static::ORIGIN,
             'OAUTH_PROVIDER' => 'spgp',
             'AUTH_MANAGER_OAUTH_ISSUER' => static::ORIGIN.'/auth',

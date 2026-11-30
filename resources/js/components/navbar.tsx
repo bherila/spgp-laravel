@@ -1,23 +1,13 @@
-import { ChangePasswordForm, PasskeySection } from 'bwh-auth';
 import { ChevronDown, Key, Laptop, LogOut, Menu, Moon, Settings, Sun, X } from 'lucide-react';
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 
-import { getAuthComponents, getCsrfToken } from '@/auth/shared-components';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 
 type NavbarProps = {
   authenticated: boolean;
   isAdmin: boolean;
-  /** Set under embedded sign-in: the provider's settings page owns passwords and passkeys. */
-  accountSettingsUrl?: string | null;
+  /** The identity provider's settings page, which owns passwords and passkeys. */
+  accountSettingsUrl: string;
 };
 
 type ThemeMode = 'system' | 'dark' | 'light';
@@ -29,20 +19,14 @@ function applyTheme(mode: ThemeMode) {
   root.classList.toggle('dark', isDark);
 }
 
-export default function Navbar({ authenticated, isAdmin, accountSettingsUrl = null }: NavbarProps) {
+export default function Navbar({ authenticated, isAdmin, accountSettingsUrl }: NavbarProps) {
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
   const adminMenuRef = useRef<HTMLLIElement | null>(null);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(() => (localStorage.getItem('theme') as ThemeMode) || 'system');
 
-  // Account settings state
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
-  const [passkeyError, setPasskeyError] = useState<string | null>(null);
-  const [passkeySuccess, setPasskeySuccess] = useState<string | null>(null);
 
   useEffect(() => {
     applyTheme(theme);
@@ -152,27 +136,13 @@ export default function Navbar({ authenticated, isAdmin, accountSettingsUrl = nu
               </button>
               {userMenuOpen && (
                 <div className='absolute top-full right-0 mt-1 w-auto min-w-[10rem] bg-background border rounded-md shadow-lg z-50'>
-                  {accountSettingsUrl ? (
-                    <a
-                      href={accountSettingsUrl}
-                      className='block w-full text-left px-4 py-2 text-sm hover:bg-muted whitespace-nowrap'
-                    >
-                      <Key className='w-4 h-4 inline mr-2' />
-                      Account Settings
-                    </a>
-                  ) : (
-                    <button
-                      type='button'
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        setAccountSettingsOpen(true);
-                      }}
-                      className='block w-full text-left px-4 py-2 text-sm hover:bg-muted whitespace-nowrap'
-                    >
-                      <Key className='w-4 h-4 inline mr-2' />
-                      Account Settings
-                    </button>
-                  )}
+                  <a
+                    href={accountSettingsUrl}
+                    className='block w-full text-left px-4 py-2 text-sm hover:bg-muted whitespace-nowrap'
+                  >
+                    <Key className='w-4 h-4 inline mr-2' />
+                    Account Settings
+                  </a>
                   <form method='POST' action='/logout' className='block'>
                     <input type='hidden' name='_token' value={document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''} />
                     <button type='submit' className='block w-full text-left px-4 py-2 text-sm hover:bg-muted whitespace-nowrap'>
@@ -299,78 +269,6 @@ export default function Navbar({ authenticated, isAdmin, accountSettingsUrl = nu
         </div>
       )}
 
-      {/* Account Settings Dialog: local sign-in only. Under embedded sign-in the provider owns these. */}
-      {!accountSettingsUrl && (
-      <Dialog open={accountSettingsOpen} onOpenChange={setAccountSettingsOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Account Settings</DialogTitle>
-            <DialogDescription>
-              Manage your password and passkeys.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-6 py-4">
-            <div className="space-y-4">
-              <div>
-                <h3 className="font-medium">Password</h3>
-                <p className="text-sm text-muted-foreground">Enter your current password and choose a new password.</p>
-              </div>
-              {passwordError && (
-                <Alert variant="destructive">
-                  <AlertDescription>{passwordError}</AlertDescription>
-                </Alert>
-              )}
-              {passwordSuccess && (
-                <Alert>
-                  <AlertDescription className="text-green-600">{passwordSuccess}</AlertDescription>
-                </Alert>
-              )}
-              <ChangePasswordForm
-                components={getAuthComponents()}
-                endpoints={{ csrfToken: getCsrfToken() }}
-                onSuccess={(result) => {
-                  setPasswordError(null);
-                  setPasswordSuccess(result.message || 'Password changed successfully.');
-                  setTimeout(() => {
-                    setAccountSettingsOpen(false);
-                    setPasswordSuccess(null);
-                  }, 2000);
-                }}
-                onError={(message) => {
-                  setPasswordSuccess(null);
-                  setPasswordError(message);
-                }}
-              />
-            </div>
-
-            <div className="space-y-4">
-              {passkeyError && (
-                <Alert variant="destructive">
-                  <AlertDescription>{passkeyError}</AlertDescription>
-                </Alert>
-              )}
-              {passkeySuccess && (
-                <Alert>
-                  <AlertDescription className="text-green-600">{passkeySuccess}</AlertDescription>
-                </Alert>
-              )}
-              <PasskeySection
-                components={getAuthComponents()}
-                endpoints={{ csrfToken: getCsrfToken() }}
-                onSuccess={(message) => {
-                  setPasskeyError(null);
-                  setPasskeySuccess(message);
-                }}
-                onError={(_field, message) => {
-                  setPasskeySuccess(null);
-                  setPasskeyError(message);
-                }}
-              />
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-      )}
     </nav>
   );
 }
