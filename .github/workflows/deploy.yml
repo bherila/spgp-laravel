@@ -147,7 +147,13 @@ jobs:
           test "$("$PHP_BIN" -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')" = "8.5"
           "$PHP_BIN" artisan config:clear
           "$PHP_BIN" artisan config:cache
+          # Under embedded sign-in the provider's signing keys must live outside this
+          # rsync'd tree, and its tables migrate separately (docs/embedded-auth.md).
+          SIGN_IN_MODE="$("$PHP_BIN" artisan spgp:sign-in-mode --assert-deployable)"
           "$PHP_BIN" artisan migrate --force
+          if [ "$SIGN_IN_MODE" = embedded ]; then
+            "$PHP_BIN" artisan auth-manager:migrate --force --no-interaction
+          fi
 
           cd "$HOME"
           rm -rf -- spgp.vxcv.com web

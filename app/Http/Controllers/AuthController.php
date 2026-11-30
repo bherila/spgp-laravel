@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\InviteCode;
 use App\Models\User;
+use App\Services\Auth\ProviderRegistration;
+use App\Support\SignIn;
 use BWH\Auth\Concerns\LogsAuthEvents;
 use BWH\Auth\Concerns\ThrottlesLoginAttempts;
 use BWH\Auth\Models\AuthAuditLog;
@@ -219,6 +221,15 @@ class AuthController extends Controller
 
         // Attach invite code to user
         $user->inviteCodes()->attach($inviteCode->id);
+
+        if (SignIn::embedded()) {
+            // The provider owns sign-in, so the person signs in there next. Its first
+            // emailed code proves the address. If the provider could not be reached, the
+            // account is retried by spgp:register-pending-identities.
+            $ready = app(ProviderRegistration::class)->register($user);
+
+            return response()->view('auth.registered', ['ready' => $ready]);
+        }
 
         Auth::login($user);
 

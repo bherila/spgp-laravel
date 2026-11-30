@@ -44,3 +44,26 @@ it('recovers passkey enrollment through the real shared confirmation UI and app 
     else Reflect.deleteProperty(window, 'matchMedia');
   }
 });
+
+it('links account settings to the provider under embedded sign-in and renders no local credential dialog', () => {
+  const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: jest.fn(() => ({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() })),
+  });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = jest.fn();
+
+  try {
+    render(<Navbar authenticated isAdmin={false} accountSettingsUrl='https://app.example.test/auth/settings' />);
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }));
+    expect(screen.getByRole('link', { name: 'Account Settings' })).toHaveAttribute('href', 'https://app.example.test/auth/settings');
+    expect(screen.queryByRole('button', { name: 'Account Settings' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Manage your password and passkeys.')).not.toBeInTheDocument();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
+    else Reflect.deleteProperty(window, 'matchMedia');
+  }
+});

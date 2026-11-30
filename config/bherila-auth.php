@@ -1,17 +1,53 @@
 <?php
 
 use App\Models\User;
+use App\Support\EmbeddedProviderAccounts;
+
+// Under embedded sign-in the provider at /auth owns passwords, emailed codes, passkeys and
+// recovery, so this application serves none of the package's credential endpoints.
+$embedded = env('AUTH_SIGN_IN') === 'embedded';
+$providerUrl = rtrim((string) env('APP_URL'), '/').'/'.trim((string) env('AUTH_MANAGER_EMBEDDED_PREFIX', 'auth'), '/');
 
 return [
     'routes' => [
-        'enabled' => true,
+        'enabled' => ! $embedded,
         'prefix' => 'api',
         'middleware' => ['web'],
-        'passkeys' => true,
-        'password_resets' => true,
-        'change_password' => true,
-        'confirm_password' => true,
-        'two_factor' => true,
+        'passkeys' => ! $embedded,
+        'password_resets' => ! $embedded,
+        'change_password' => ! $embedded,
+        'confirm_password' => ! $embedded,
+        'two_factor' => ! $embedded,
+    ],
+
+    // Sign-in through the embedded provider (AUTH_SIGN_IN=embedded). OAUTH_PROVIDER names the
+    // provider in every account binding: it is chosen once and never changed.
+    'oauth_client' => [
+        'provider' => env('OAUTH_PROVIDER', 'spgp'),
+        'base_url' => env('OAUTH_PROVIDER_URL', $embedded ? $providerUrl : ''),
+        'client_id' => env('OAUTH_CLIENT_ID'),
+        'client_secret' => env('OAUTH_CLIENT_SECRET'),
+        'redirect_uri' => env('OAUTH_REDIRECT_URI', rtrim((string) env('APP_URL'), '/').'/oauth/callback'),
+        'scope' => env('OAUTH_SCOPE', 'identity:read'),
+        'authorize_path' => '/oauth/authorize',
+        'token_path' => '/oauth/token',
+        'identity_path' => '/api/oauth/user',
+        'end_session_path' => '/oauth/end-session',
+        'issuer' => env('OAUTH_PROVIDER_ISSUER'),
+        'authorization_response_iss' => env('OAUTH_AUTHORIZATION_RESPONSE_ISS', 'when_present'),
+        'pending_flow_ttl' => 1800,
+        'pending_flow_cache_store' => env('BHERILA_AUTH_OAUTH_PENDING_FLOW_CACHE_STORE'),
+        'metadata_cache_seconds' => 3600,
+        'servers' => [],
+    ],
+
+    // Accounts are admitted here, by invite code, never by a first sign-in.
+    'oauth_login' => [
+        'accounts' => EmbeddedProviderAccounts::class,
+        // The provider proves an address with the code it emails after a password, so a
+        // sign-in it reports unverified is refused before any account is touched.
+        'refuse_unverified_email' => (bool) env('BHERILA_AUTH_OAUTH_REFUSE_UNVERIFIED_EMAIL', true),
+        'require_verified_email' => (bool) env('BHERILA_AUTH_OAUTH_REQUIRE_VERIFIED_EMAIL', false),
     ],
 
     'migrations' => [
