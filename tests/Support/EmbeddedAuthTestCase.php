@@ -3,6 +3,8 @@
 namespace Tests\Support;
 
 use BWH\AuthManager\Embedded\EmbeddedContext;
+use BWH\AuthManager\Models\User as ProviderUser;
+use BWH\AuthManager\Services\OAuthClientGrantService;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
@@ -24,6 +26,8 @@ abstract class EmbeddedAuthTestCase extends TestCase
     use DatabaseMigrations, WithConsoleEvents;
 
     protected const ORIGIN = 'http://127.0.0.1:4188';
+
+    protected const PASSWORD = 'correct horse battery staple';
 
     protected string $keysDirectory;
 
@@ -120,6 +124,32 @@ abstract class EmbeddedAuthTestCase extends TestCase
             }
             (new Filesystem)->deleteDirectory($this->keysDirectory);
         }
+    }
+
+    /**
+     * A provider person with a password, granted a new client for this application.
+     *
+     * @return array{ProviderUser, Client, string}
+     */
+    protected function grantedClient(string $email = 'person@example.test'): array
+    {
+        return app(EmbeddedContext::class)->run(function () use ($email): array {
+            $user = ProviderUser::factory()->create(['email' => $email, 'password' => self::PASSWORD, 'user_role' => 'user']);
+            $client = app(ClientRepository::class)->createAuthorizationCodeGrantClient('SPGP', [static::ORIGIN.'/oauth/callback']);
+            app(OAuthClientGrantService::class)->grant((string) $user->getKey(), (string) $client->getKey());
+
+            return [$user, $client, (string) $client->plain_secret];
+        });
+    }
+
+    protected function freshRequest(): static
+    {
+        $this->app['auth']->forgetGuards();
+        $this->app['session']->forgetDrivers();
+        $this->defaultCookies = [];
+        $this->unencryptedCookies = [];
+
+        return $this;
     }
 
     /**

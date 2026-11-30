@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\InviteCode;
 use App\Models\User;
 use App\Services\Auth\ProviderRegistration;
-use BWH\Auth\Models\AuthAuditLog;
-use BWH\Auth\Support\ClientIp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -14,8 +12,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
 /**
- * Registration (invite code and agreement) and admin impersonation. Sign-in, sign-out and
- * recovery belong to the identity provider embedded at /auth (Auth\ProviderLoginController).
+ * Registration (invite code and agreement). Sign-in, sign-out and recovery belong to the
+ * identity provider embedded at /auth (Auth\ProviderLoginController), and people are managed in
+ * its directory administration (/auth/admin/users).
  */
 class AuthController extends Controller
 {
@@ -79,40 +78,5 @@ class AuthController extends Controller
         $ready = app(ProviderRegistration::class)->register($user);
 
         return response()->view('auth.registered', ['ready' => $ready]);
-    }
-
-    /**
-     * Impersonate a user (admin only).
-     */
-    public function impersonate(Request $request, $id)
-    {
-        $admin = $request->user();
-
-        if (! $admin->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
-
-        $user = User::findOrFail($id);
-
-        AuthAuditLog::create([
-            'user_id' => $user->id,
-            'acting_user_id' => $admin->id,
-            'email' => $user->email,
-            'event' => AuthAuditLog::EVENT_LOGIN_SUCCEEDED,
-            'auth_method' => 'impersonation',
-            'succeeded' => true,
-            'ip_address' => ClientIp::resolve($request),
-            'user_agent' => $request->userAgent(),
-            'session_id' => $request->hasSession() ? $request->session()->getId() : null,
-            'metadata' => ['impersonated_by' => $admin->email],
-        ]);
-
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return response()->json([
-            'message' => 'Now logged in as '.$user->first_name,
-            'redirect' => '/dashboard',
-        ]);
     }
 }

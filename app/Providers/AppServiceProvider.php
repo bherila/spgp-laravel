@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Services\Auth\DelegatedApplicationAccess;
 use App\Services\PassRequests\ApiAccess;
+use BWH\Auth\OAuth\DelegatedAccess\ApplicationAccessAdapter;
 use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -25,6 +27,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // People's administrator role is managed from the identity provider's directory.
+        $this->app->bind(ApplicationAccessAdapter::class, DelegatedApplicationAccess::class);
         //
     }
 

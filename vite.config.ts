@@ -18,7 +18,6 @@ export default defineConfig({
                 'resources/js/admin-dashboard.tsx',
                 'resources/js/admin/invites.tsx',
                 'resources/js/admin/seasons/index.tsx',
-                'resources/js/admin/users.tsx',
                 'resources/js/admin/season-pass-requests.tsx',
                 'resources/js/admin/email-log.tsx',
                 'resources/js/admin/promo-code-repository.tsx',

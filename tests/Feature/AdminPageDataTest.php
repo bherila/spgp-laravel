@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\ApiIdentityLink;
 use App\Models\EmailLog;
 use App\Models\InviteCode;
 use App\Models\Season;
@@ -14,25 +13,6 @@ use Tests\TestCase;
 class AdminPageDataTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_user_page_embeds_the_same_data_as_its_refresh_endpoint_without_secrets(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $linked = User::factory()->create();
-        ApiIdentityLink::query()->create(['user_id' => $linked->id, 'provider' => 'https://identity.example.test', 'subject' => 'opaque-subject']);
-        $this->actingAs($admin);
-
-        $data = $this->pageData('/admin/users');
-
-        $this->assertSame($this->getJson('/api/admin/users/list')->assertOk()->json(), $data['users']);
-        foreach ($data['users'] as $user) {
-            $this->assertArrayNotHasKey('password', $user);
-            $this->assertArrayNotHasKey('oauth_subject', $user);
-            $this->assertArrayNotHasKey('oauth_provider', $user);
-            $this->assertArrayNotHasKey('api_identity_link', $user);
-            $this->assertStringNotContainsString('opaque-subject', json_encode($user));
-        }
-    }
 
     public function test_invite_and_season_pages_embed_default_lists_and_leave_archived_records_out(): void
     {
@@ -87,7 +67,7 @@ class AdminPageDataTest extends TestCase
 
     public static function adminPages(): array
     {
-        return array_map(fn (string $path) => [$path], ['/admin/users', '/admin/invites', '/admin/seasons', '/admin/email-log']);
+        return array_map(fn (string $path) => [$path], ['/admin/invites', '/admin/seasons', '/admin/email-log']);
     }
 
     private function pageData(string $path): array

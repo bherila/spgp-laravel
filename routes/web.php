@@ -4,7 +4,6 @@ use App\Http\Controllers\Admin\EmailLogController;
 use App\Http\Controllers\Admin\InviteCodeController;
 use App\Http\Controllers\Admin\PromoCodeRepositoryController;
 use App\Http\Controllers\Admin\SeasonController;
-use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\ProviderLoginController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
@@ -56,6 +55,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/seasons/{id}/pass-requests', [SeasonController::class, 'showPassRequests'])->name('admin.seasons.pass-requests');
         Route::get('/seasons/{id}/promo-codes', [PromoCodeRepositoryController::class, 'index'])->name('admin.seasons.promo-codes');
         Route::get('/email-log', [EmailLogController::class, 'index'])->name('admin.email-log');
-        Route::get('/users', [UserController::class, 'index'])->name('admin.users');
+        // People are managed in the identity provider's directory administration.
+        Route::redirect('/users', '/auth/admin/users')->name('admin.users');
     });
 });

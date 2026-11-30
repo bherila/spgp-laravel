@@ -53,6 +53,23 @@ return [
         'drop_tables_on_rollback' => false,
     ],
 
+    // The identity provider's directory administration (/auth/admin/users) manages who
+    // administers this application through delegated access (contract v3,
+    // App\Services\Auth\DelegatedApplicationAccess). Off until configured; see docs/embedded-auth.md.
+    'delegated_access' => [
+        'enabled' => env('DELEGATED_ACCESS_ENABLED', false),
+        'writes_enabled' => env('DELEGATED_ACCESS_WRITES_ENABLED', false),
+        'issuer' => env('DELEGATED_ACCESS_ISSUER', $providerUrl),
+        'endpoint' => env('DELEGATED_ACCESS_ENDPOINT', rtrim((string) env('APP_URL'), '/').'/application-access'),
+        'application' => env('DELEGATED_ACCESS_APPLICATION', 'spgp'),
+        'public_keys' => env('DELEGATED_ACCESS_PUBLIC_KEYS', ''),
+        'oauth_provider' => env('OAUTH_PROVIDER', 'spgp'),
+        'nonce_connection' => env('DELEGATED_ACCESS_NONCE_CONNECTION'),
+        'receipt_connection' => env('DELEGATED_ACCESS_RECEIPT_CONNECTION', env('DELEGATED_ACCESS_NONCE_CONNECTION')),
+        'path' => '/application-access',
+        'per_minute' => 120,
+    ],
+
     'audit' => [
         // 'null' discards events; 'database' persists them to the package audit table.
         'driver' => env('BHERILA_AUTH_AUDIT_DRIVER', 'database'),

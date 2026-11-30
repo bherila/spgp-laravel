@@ -107,10 +107,11 @@ class BladeViewTest extends ViteTestCase
             ->assertStatus(200);
     }
 
-    public function test_admin_users_view_loads(): void
+    public function test_admin_users_page_moves_to_the_identity_providers_directory(): void
     {
+        // People are managed in the embedded identity provider's directory administration.
         $this->actingAs($this->admin)
             ->get('/admin/users')
-            ->assertStatus(200);
+            ->assertRedirect('/auth/admin/users');
     }
 }

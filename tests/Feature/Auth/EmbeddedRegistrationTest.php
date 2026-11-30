@@ -90,50 +90,6 @@ class EmbeddedRegistrationTest extends TestCase
         $this->artisan('spgp:register-pending-identities')->assertFailed();
     }
 
-    public function test_an_administrator_created_account_gets_its_provider_identity(): void
-    {
-        Http::fake([self::ENDPOINT => Http::response(['contract_version' => 1, 'subject' => '330', 'initial_credential_version' => 0], 201)]);
-        $admin = User::factory()->create(['is_admin' => true, 'oauth_provider' => 'spgp', 'oauth_subject' => '1']);
-
-        $this->actingAs($admin)->postJson('/api/admin/users', [
-            'first_name' => 'Made', 'last_name' => 'ByAdmin', 'email' => 'made@example.test', 'password' => 'a-long-enough-password-1',
-        ])->assertCreated()->assertJsonPath('oauth_subject', null);
-
-        $user = User::where('email', 'made@example.test')->sole();
-        $this->assertSame('330', $user->oauth_subject);
-        $this->assertNotNull($user->registration_id);
-        Http::assertSent(fn (Request $request): bool => $request['email'] === 'made@example.test' && $request['name'] === 'Made ByAdmin');
-    }
-
-    public function test_the_create_user_command_gives_the_account_its_provider_identity(): void
-    {
-        Http::fake([self::ENDPOINT => Http::response(['contract_version' => 1, 'subject' => '331', 'initial_credential_version' => 0], 201)]);
-
-        $this->artisan('user:create', ['email' => 'cli@example.test', '--first-name' => 'Cli', '--last-name' => 'Made', '--password' => 'a-long-enough-password-1'])
-            ->assertSuccessful();
-
-        $this->assertSame('331', User::where('email', 'cli@example.test')->sole()->oauth_subject);
-    }
-
-    public function test_the_admin_editor_refuses_sign_in_credential_changes_but_keeps_other_edits(): void
-    {
-        $admin = User::factory()->create(['is_admin' => true]);
-        $member = User::factory()->create(['email' => 'member@example.test', 'first_name' => 'Old']);
-        $hash = $member->getAuthPassword();
-
-        $this->actingAs($admin)->putJson("/api/admin/users/{$member->id}", ['email' => 'other@example.test'])
-            ->assertUnprocessable()->assertJsonValidationErrors('email');
-        $this->actingAs($admin)->putJson("/api/admin/users/{$member->id}", ['email' => 'member@example.test', 'password' => 'a-new-password-123'])
-            ->assertUnprocessable()->assertJsonValidationErrors('password');
-        $this->assertSame('member@example.test', $member->fresh()->email);
-        $this->assertSame($hash, $member->fresh()->getAuthPassword());
-
-        // The editor always sends the unchanged address with a name edit.
-        $this->actingAs($admin)->putJson("/api/admin/users/{$member->id}", ['email' => 'Member@Example.test', 'first_name' => 'New'])->assertOk();
-        $this->assertSame('New', $member->fresh()->first_name);
-        $this->assertSame('member@example.test', $member->fresh()->email);
-    }
-
     /** @return array<string, string> */
     private function form(): array
     {

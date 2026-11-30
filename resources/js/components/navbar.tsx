@@ -92,7 +92,7 @@ export default function Navbar({ authenticated, isAdmin, accountSettingsUrl }: N
                 {adminMenuOpen && (
                   <div className='absolute top-full left-0 mt-1 w-40 bg-background border rounded-md shadow-lg z-50'>
                     <a
-                      href='/admin/users'
+                      href='/auth/admin/users'
                       className='block px-4 py-2 text-sm hover:bg-muted'
                     >
                       Users
@@ -228,7 +228,7 @@ export default function Navbar({ authenticated, isAdmin, accountSettingsUrl }: N
                 <ul className='pl-6 space-y-3 border-l ml-2'>
                   <li>
                     <a 
-                      href='/admin/users' 
+                      href='/auth/admin/users' 
                       className='block text-sm hover:underline'
                       onClick={() => setMobileMenuOpen(false)}
                     >

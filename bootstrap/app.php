@@ -1,5 +1,6 @@
 <?php
 
+use BWH\Auth\Http\Middleware\RequireActiveProviderSession;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,11 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Retire sessions carrying a password hash from before a password change.
         $middleware->authenticateSessions();
+
+        // End a session whose provider identity was disabled, deleted, reset or ungranted.
+        // A no-op until BHERILA_AUTH_PROVIDER_IDENTITY_ENABLED (or a recorded cutover); the
+        // `logout` route is always let through (bherila-auth.provider_identity.except_routes).
+        $middleware->web(append: [RequireActiveProviderSession::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request, Throwable $exception): bool => $request->is('api/v1/*', 'mcp/*')

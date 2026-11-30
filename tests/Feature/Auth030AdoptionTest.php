@@ -19,7 +19,7 @@ class Auth030AdoptionTest extends TestCase
         $user->forceFill(['password' => Hash::make('replacement-password')])->save();
 
         $this->actingAs($user)->withSession(['password_hash_web' => $oldHash])
-            ->getJson('/api/admin/users/list')->assertUnauthorized();
+            ->getJson('/api/admin/invites/list')->assertUnauthorized();
         $this->assertGuest();
     }
 

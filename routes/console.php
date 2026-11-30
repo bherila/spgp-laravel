@@ -21,3 +21,6 @@ Schedule::command('spgp:register-pending-identities')
     ->everyFiveMinutes()
     ->onOneServer()
     ->withoutOverlapping();
+
+// Keep delegated access replay storage bounded, even while delegated access is switched off.
+Schedule::command('bherila-auth:prune-delegated-nonces')->daily()->onOneServer()->withoutOverlapping();

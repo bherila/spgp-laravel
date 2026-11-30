@@ -8,8 +8,7 @@ recovery. This application keeps only what is its own:
 |---|---|
 | `/register`: invite code and confidentiality agreement | Sign-in, emailed codes, passkeys, password reset |
 | `/login`: a redirect to the provider; `/oauth/callback`; `/logout` | Account settings (`/auth/settings`): password and passkeys |
-| `is_admin` and this application's admin pages | Provider administration (`/auth/admin/users`): addresses, passwords, roles |
-| Admin impersonation (a host-only session) | |
+| This application's admin pages (seasons, invites, pass requests), gated by `is_admin` | People (`/auth/admin/users`, which `/admin/users` redirects to): adding people, granting them this application, addresses, passwords, disabling, and through delegated access, who administers this application |
 
 ## How it works
 
@@ -20,21 +19,36 @@ recovery. This application keeps only what is its own:
 - This application is its relying party (authorization code + S256 PKCE) through
   auth-laravel's `RelyingPartyLoginController` (`App\Http\Controllers\Auth\ProviderLoginController`).
   Accounts are bound by `(users.oauth_provider, users.oauth_subject)`, never by address.
-- A first sign-in never creates an account (`App\Support\EmbeddedProviderAccounts`). People
-  arrive through **registration**: the account is committed here with a durable
-  `registration_id`, then the server creates the provider identity through the provider's
-  application-owned registration endpoint, passing the existing password hash, and stores the
-  returned subject (`App\Services\Auth\ProviderRegistration`). The admin create endpoint and
-  `user:create` do the same. If the provider can't be reached, the account stays unbound, and
-  `spgp:register-pending-identities` retries it every five minutes. A retry repeats the
-  identical request, so it gets back the same subject.
+- **Admission is the provider's grant of this application.** Its authorize endpoint refuses
+  anyone not granted it, so a granted identity's first sign-in creates the account here: first
+  name and last word of the provider's name, plus the address (`App\Support\EmbeddedProviderAccounts`).
+  That's how someone an administrator adds in `/auth/admin/users` gets in. People who register
+  themselves arrive through **registration**:
+  - the account is committed here with a durable `registration_id`;
+  - the server creates the provider identity through the provider's application-owned
+    registration endpoint, passing the existing password hash, which also grants this
+    application;
+  - the returned subject is stored (`App\Services\Auth\ProviderRegistration`).
+
+  If the provider can't be reached, the account stays unbound, and
+  `spgp:register-pending-identities` retries it every five minutes. A retry repeats the identical
+  request, so it gets back the same subject.
 - The provider proves an address with the code it emails after a password sign-in. A sign-in it
   reports unverified is refused, so someone whose address is unproven signs in once with
   password plus code before using a passkey.
-- The admin user editor here can't change a sign-in address or password. Those are changed at
-  `/auth/admin/users`.
-- Provider-identity enforcement (`BHERILA_AUTH_PROVIDER_IDENTITY_ENABLED`) stays off until
-  admin impersonation has been reconciled with it.
+- **Who administers this application** (`users.is_admin`) is managed from the provider's
+  directory through delegated access (auth-laravel's contract v3,
+  `App\Services\Auth\DelegatedApplicationAccess`). It changes only that flag.
+  - A provider person with `access-manage:spgp` who is also an eligible administrator here
+    (`is_admin`, and bound to the provider) can grant or remove it for others, after recent
+    re-confirmation.
+  - Nobody can change their own role, and the last eligible administrator can't be removed.
+  - Every change is audited on both sides.
+- Admin impersonation was removed. A provider-issued replacement is specified in
+  bherila/auth-manager#174 and bherila/auth-laravel#158.
+- `RequireActiveProviderSession` is on the `web` group. Once enforcement is on
+  (`BHERILA_AUTH_PROVIDER_IDENTITY_ENABLED`, then a recorded cutover), a session whose person the
+  provider has disabled, deleted, reset or ungranted is ended.
 
 ## Configuration
 
@@ -47,6 +61,25 @@ recovery. This application keeps only what is its own:
 | `AUTH_MANAGER_REQUIRE_CODE_AFTER_PASSWORD` / `AUTH_MANAGER_ALLOW_CODE_ONLY_SIGN_IN` | `true` / `false` |
 | `AUTH_MANAGER_ALLOW_PASSWORD_RESET` | `true` |
 | `AUTH_MANAGER_APPLICATION_REGISTRATION`, `AUTH_MANAGER_DEFAULT_APPLICATION` | `spgp`, the registry key mapped to the client |
+
+## Delegated access setup (once)
+
+1. Generate an RS256 key pair outside the application (mode 600):
+   `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048`.
+2. Provider settings (the embedded provider reads these from the same `.env`):
+   - `AUTH_MANAGER_DELEGATED_ACCESS_ENABLED=true` and `AUTH_MANAGER_DELEGATED_ACCESS_WRITES_ENABLED=true`;
+   - `AUTH_MANAGER_DELEGATED_ACCESS_WRITES_APPLICATIONS=spgp`;
+   - `AUTH_MANAGER_DELEGATED_ACCESS_ISSUER=<APP_URL>/auth`;
+   - `AUTH_MANAGER_DELEGATED_ACCESS_KEYS=spgp|spgp-<yyyy-mm>|<private key path>`;
+   - `AUTH_MANAGER_DELEGATED_ACCESS_APPLICATIONS=spgp|<APP_URL>/application-access|3`.
+3. Application settings:
+   - `DELEGATED_ACCESS_ENABLED=true` and `DELEGATED_ACCESS_WRITES_ENABLED=true`;
+   - `DELEGATED_ACCESS_PUBLIC_KEYS=spgp-<yyyy-mm>|<public key path>`.
+
+   The issuer, endpoint and application default to `<APP_URL>/auth`, `<APP_URL>/application-access`
+   and `spgp`.
+4. Give the managing provider people `access-manage:spgp`
+   (`auth-manager:user-roles <email> --add=access-manage:spgp`), then re-cache config.
 
 ## Deploys
 

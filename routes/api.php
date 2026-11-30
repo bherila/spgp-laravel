@@ -5,7 +5,6 @@ use App\Http\Controllers\Admin\InviteCodeController;
 use App\Http\Controllers\Admin\PromoCodeRepositoryController;
 use App\Http\Controllers\Admin\SeasonController;
 use App\Http\Controllers\Admin\SeasonPassTypeController;
-use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Api\V1\AdminPassRequestController as AdminApi;
 use App\Http\Controllers\Api\V1\UserPassRequestController as UserApi;
 use App\Http\Controllers\AuthController;
@@ -124,10 +123,5 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::get('/email-log/list', [EmailLogController::class, 'list']);
 
         // Users
-        Route::get('/users/list', [UserController::class, 'list']);
-        Route::post('/users', [UserController::class, 'store']);
-        Route::put('/users/{id}', [UserController::class, 'update']);
-        Route::delete('/users/{id}', [UserController::class, 'destroy']);
-        Route::post('/users/{id}/impersonate', [AuthController::class, 'impersonate']);
     });
 });
