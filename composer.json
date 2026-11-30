@@ -12,7 +12,7 @@
         "php": "^8.5",
         "bherila/auth-laravel": "^0.32.2",
         "erusev/parsedown": "^1.7",
-        "laravel/framework": "^13.0",
+        "laravel/framework": "^13.44.1",
         "laravel/mcp": "^1.1",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
