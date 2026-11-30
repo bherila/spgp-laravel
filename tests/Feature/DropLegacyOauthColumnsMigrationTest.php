@@ -39,10 +39,15 @@ class DropLegacyOauthColumnsMigrationTest extends TestCase
         return Schema::hasColumns('users', ['oauth_provider', 'oauth_subject']);
     }
 
-    public function test_columns_are_already_gone_after_the_normal_migration_run(): void
+    public function test_the_columns_come_back_empty_as_the_provider_binding_after_the_normal_migration_run(): void
     {
-        $this->assertFalse(Schema::hasColumn('users', 'oauth_provider'));
-        $this->assertFalse(Schema::hasColumn('users', 'oauth_subject'));
+        // 2026_11_30_000000 re-adds the names for embedded sign-in's provider binding. The API
+        // identity links this migration moved stay in api_identity_links, and nothing is copied back.
+        $this->assertTrue($this->columnsExist());
+        $user = $this->user('a@example.test');
+        $this->link($user, 'https://idp.example.test', 'subject-a');
+        $this->assertNull(DB::table('users')->where('id', $user)->value('oauth_subject'));
+        $this->assertSame(1, DB::table('api_identity_links')->count());
     }
 
     public function test_down_restores_columns_index_and_values_then_up_drops_them_again(): void
