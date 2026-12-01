@@ -78,6 +78,11 @@ return [
             // auth_audit_log and auth_two_factor_attempts.
             'audit' => ['table' => 'audit_log', 'routes_enabled' => false, 'admin_ability' => null],
             'two_factor' => ['table' => 'two_factor_attempts'],
+            // Provider identity enforcement is this application's, as a relying party
+            // (BHERILA_AUTH_PROVIDER_IDENTITY_ENABLED in config/bherila-auth.php). The provider
+            // reads the same .env; enforcement there makes its authorization server demand a
+            // relying-party binding from its own people, and every sign-in fails.
+            'provider_identity' => ['enabled' => false],
         ],
     ],
 ];

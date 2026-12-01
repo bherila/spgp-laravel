@@ -34,6 +34,16 @@ abstract class EmbeddedAuthTestCase extends TestCase
     /** @var array<string, array{mixed, mixed, string|false}> */
     private array $savedEnvironment = [];
 
+    /**
+     * More environment for the application to boot with, as production's .env would set it.
+     *
+     * @return array<string, string>
+     */
+    protected function extraEnvironment(): array
+    {
+        return [];
+    }
+
     protected function setUp(): void
     {
         $this->keysDirectory = sys_get_temp_dir().'/spgp-embedded-'.Str::uuid();
@@ -47,6 +57,7 @@ abstract class EmbeddedAuthTestCase extends TestCase
             // The import refuses to run without the provider's password-plus-code sign-in.
             'AUTH_MANAGER_REQUIRE_CODE_AFTER_PASSWORD' => 'true',
             'AUTH_MANAGER_ALLOW_CODE_ONLY_SIGN_IN' => 'false',
+            ...$this->extraEnvironment(),
         ] as $key => $value) {
             $this->savedEnvironment[$key] = [$_ENV[$key] ?? null, $_SERVER[$key] ?? null, getenv($key)];
             $_ENV[$key] = $_SERVER[$key] = $value;
