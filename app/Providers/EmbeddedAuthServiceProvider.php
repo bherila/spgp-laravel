@@ -13,12 +13,9 @@ class EmbeddedAuthServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Composer's package:discover boots the application at build time, before any
-        // environment exists (CI and the deploy job's composer install). The provider refuses
-        // to boot without its HTTPS issuer, which derives from APP_URL, so it is registered only
-        // where the environment configures one. spgp:check-auth-deployable fails a deploy where
-        // it is not loaded.
-        if (! is_string(env('APP_URL')) || env('APP_URL') === '') {
+        // config/auth-manager-embedded.php decides, so the answer survives config:cache (see
+        // the comment there). spgp:check-auth-deployable fails a deploy where it is not loaded.
+        if (! config('auth-manager-embedded.enabled')) {
             return;
         }
 

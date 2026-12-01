@@ -8,6 +8,13 @@
 */
 
 return [
+    // Whether App\Providers\EmbeddedAuthServiceProvider registers the provider. Composer's
+    // package:discover boots the application at build time with no environment, where the
+    // provider would refuse to boot without the HTTPS issuer it derives from APP_URL. Decided
+    // here rather than in the service provider so config:cache keeps the answer: once the
+    // configuration is cached, .env is not read and env() returns null.
+    'enabled' => is_string(env('APP_URL')) && env('APP_URL') !== '',
+
     'prefix' => env('AUTH_MANAGER_EMBEDDED_PREFIX', 'auth'),
 
     'name' => env('AUTH_MANAGER_EMBEDDED_NAME'),

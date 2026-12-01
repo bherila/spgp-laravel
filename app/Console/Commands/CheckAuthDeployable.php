@@ -19,7 +19,7 @@ class CheckAuthDeployable extends Command
     public function handle(): int
     {
         if (! app()->providerIsLoaded(EmbeddedServiceProvider::class)) {
-            return $this->refuse('The identity provider is not loaded: APP_URL must be set in the environment (App\\Providers\\EmbeddedAuthServiceProvider).');
+            return $this->refuse('The identity provider is not loaded: APP_URL must be set when the configuration is cached (auth-manager-embedded.enabled).');
         }
 
         $configured = config('auth-manager-embedded.keys_path');
