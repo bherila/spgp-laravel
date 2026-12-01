@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use App\Services\Auth\ProviderRegistration;
-use App\Support\SignIn;
 use Illuminate\Console\Command;
 
 /**
@@ -20,12 +19,6 @@ class RegisterPendingIdentities extends Command
 
     public function handle(ProviderRegistration $registration): int
     {
-        if (! SignIn::embedded()) {
-            $this->components->info('Local sign-in: there is no provider to register with.');
-
-            return self::SUCCESS;
-        }
-
         $failed = 0;
         User::query()->whereNotNull('registration_id')->whereNull('oauth_subject')->orderBy('id')
             ->each(function (User $user) use ($registration, &$failed): void {

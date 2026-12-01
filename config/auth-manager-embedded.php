@@ -1,14 +1,20 @@
 <?php
 
 /*
-| The embedded identity provider (bherila/auth-manager), mounted at /auth. It is
-| registered only when AUTH_SIGN_IN=embedded (App\Providers\EmbeddedAuthServiceProvider);
-| under local sign-in nothing is mounted. Its people, sessions, keys and tables are its
+| The embedded identity provider (bherila/auth-manager), mounted at /auth and registered by
+| App\Providers\EmbeddedAuthServiceProvider. Its people, sessions, keys and tables are its
 | own: the tables live in this database under the auth_manager_ prefix. See
 | docs/embedded-auth.md.
 */
 
 return [
+    // Whether App\Providers\EmbeddedAuthServiceProvider registers the provider. Composer's
+    // package:discover boots the application at build time with no environment, where the
+    // provider would refuse to boot without the HTTPS issuer it derives from APP_URL. Decided
+    // here rather than in the service provider so config:cache keeps the answer: once the
+    // configuration is cached, .env is not read and env() returns null.
+    'enabled' => is_string(env('APP_URL')) && env('APP_URL') !== '',
+
     'prefix' => env('AUTH_MANAGER_EMBEDDED_PREFIX', 'auth'),
 
     'name' => env('AUTH_MANAGER_EMBEDDED_NAME'),
@@ -28,8 +34,8 @@ return [
 
     'keys_path' => env('AUTH_MANAGER_EMBEDDED_KEYS_PATH'),
 
-    // auth-manager:import-host-identities moves this application's local accounts into the
-    // provider once, at cutover. The users table has no disabled, soft-delete or forced
+    // auth-manager:import-host-identities moved this application's local accounts into the
+    // provider once, at the 2026-11-30 cutover. Kept so a rerun verifies that import. The users table has no disabled, soft-delete or forced
     // password-change columns, so those are stated as absent. `name` is the generated
     // first-plus-last-name column.
     'host_import' => [
@@ -62,7 +68,7 @@ return [
                 'transports' => 'transports',
             ],
         ],
-        'required_host_config' => ['auth.sign_in' => 'embedded'],
+        'required_host_config' => [],
     ],
 
     'config' => [

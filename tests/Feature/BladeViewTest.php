@@ -45,19 +45,9 @@ class BladeViewTest extends ViteTestCase
     // Guest / Auth views
     // ============================================================
 
-    public function test_login_view_loads(): void
-    {
-        $this->get('/login')->assertStatus(200);
-    }
-
     public function test_register_view_loads(): void
     {
         $this->get('/register')->assertStatus(200);
-    }
-
-    public function test_forgot_password_view_loads(): void
-    {
-        $this->get('/forgot-password')->assertStatus(200);
     }
 
     // ============================================================
@@ -117,10 +107,20 @@ class BladeViewTest extends ViteTestCase
             ->assertStatus(200);
     }
 
-    public function test_admin_users_view_loads(): void
+    public function test_admin_users_page_moves_to_the_identity_providers_directory(): void
     {
+        // People are managed in the embedded identity provider's directory administration.
         $this->actingAs($this->admin)
             ->get('/admin/users')
-            ->assertStatus(200);
+            ->assertRedirect('/auth/admin/users');
+    }
+
+    public function test_directory_links_follow_the_providers_configured_address(): void
+    {
+        config(['bherila-auth.oauth_client.base_url' => 'https://app.example.test/identity']);
+
+        $this->actingAs($this->admin)->get('/admin/users')->assertRedirect('https://app.example.test/identity/admin/users');
+        $this->actingAs($this->admin)->get('/dashboard')
+            ->assertSee('data-directory-url="https://app.example.test/identity/admin/users"', false);
     }
 }

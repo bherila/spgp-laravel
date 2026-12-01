@@ -7,6 +7,7 @@ use App\Models\User;
 use BWH\Auth\Models\AuthAuditLog;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -22,10 +23,15 @@ class AuthTest extends TestCase
     /**
      * Test that the login page is accessible.
      */
-    public function test_login_page_is_accessible(): void
+    public function test_login_goes_to_the_identity_provider(): void
     {
-        $response = $this->get('/login');
-        $response->assertStatus(200);
+        config([
+            'bherila-auth.oauth_client.base_url' => 'https://app.example.test/auth',
+            'bherila-auth.oauth_client.client_id' => 'spgp-client',
+            'bherila-auth.oauth_client.client_secret' => 'spgp-secret',
+        ]);
+
+        $this->get('/login')->assertRedirectContains('https://app.example.test/auth/oauth/authorize');
     }
 
     /**
@@ -70,6 +76,8 @@ class AuthTest extends TestCase
      */
     public function test_registration_works_with_valid_invite_code(): void
     {
+        config(['bherila-auth.oauth_client.base_url' => 'https://app.example.test/auth']);
+        Http::fake(['https://app.example.test/auth/api/application-identities' => Http::response(['contract_version' => 1, 'subject' => '400', 'initial_credential_version' => 0], 201)]);
         $inviteCode = InviteCode::create([
             'invite_code' => 'VALID_CODE',
             'max_number_of_uses' => 10,
@@ -85,7 +93,9 @@ class AuthTest extends TestCase
             'agreement' => 'on',
         ]);
 
-        $response->assertRedirect('/dashboard');
+        // The person signs in at the provider next.
+        $response->assertOk()->assertSee('Continue to sign in');
+        $this->assertGuest();
         $user = User::where('email', 'test@example.com')->first();
         $this->assertNotNull($user);
         $this->assertEquals('Test', $user->first_name);
@@ -185,51 +195,6 @@ class AuthTest extends TestCase
         $response = $this->actingAs($user)->post('/logout');
         $response->assertRedirect('/');
         $this->assertGuest();
-    }
-
-    public function test_successful_login_writes_package_audit_log(): void
-    {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->withServerVariables(['REMOTE_ADDR' => '198.51.100.10'])
-            ->post('/login', [
-                'email' => $user->email,
-                'password' => 'password',
-            ]);
-
-        $response->assertRedirect('/dashboard');
-
-        $log = AuthAuditLog::query()->firstOrFail();
-        $this->assertSame(AuthAuditLog::EVENT_LOGIN_SUCCEEDED, $log->event);
-        $this->assertSame('password', $log->auth_method);
-        $this->assertTrue($log->succeeded);
-        $this->assertSame($user->id, $log->user_id);
-        $this->assertSame($user->email, $log->email);
-        $this->assertSame('198.51.100.10', $log->ip_address);
-    }
-
-    public function test_failed_login_writes_package_audit_log(): void
-    {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->withServerVariables(['REMOTE_ADDR' => '198.51.100.11'])
-            ->post('/login', [
-                'email' => $user->email,
-                'password' => 'wrong-password',
-            ]);
-
-        $response->assertSessionHasErrors('email');
-
-        $log = AuthAuditLog::query()->firstOrFail();
-        $this->assertSame(AuthAuditLog::EVENT_LOGIN_FAILED, $log->event);
-        $this->assertSame('password', $log->auth_method);
-        $this->assertFalse($log->succeeded);
-        $this->assertSame($user->id, $log->user_id);
-        $this->assertSame($user->email, $log->email);
-        $this->assertSame('Invalid password', $log->reason);
-        $this->assertSame('198.51.100.11', $log->ip_address);
     }
 
     public function test_logout_writes_package_audit_log(): void

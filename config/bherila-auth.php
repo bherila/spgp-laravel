@@ -3,28 +3,27 @@
 use App\Models\User;
 use App\Support\EmbeddedProviderAccounts;
 
-// Under embedded sign-in the provider at /auth owns passwords, emailed codes, passkeys and
-// recovery, so this application serves none of the package's credential endpoints.
-$embedded = env('AUTH_SIGN_IN') === 'embedded';
+// The identity provider embedded at /auth owns passwords, emailed codes, passkeys and recovery,
+// so this application serves none of the package's credential endpoints.
 $providerUrl = rtrim((string) env('APP_URL'), '/').'/'.trim((string) env('AUTH_MANAGER_EMBEDDED_PREFIX', 'auth'), '/');
 
 return [
     'routes' => [
-        'enabled' => ! $embedded,
+        'enabled' => false,
         'prefix' => 'api',
         'middleware' => ['web'],
-        'passkeys' => ! $embedded,
-        'password_resets' => ! $embedded,
-        'change_password' => ! $embedded,
-        'confirm_password' => ! $embedded,
-        'two_factor' => ! $embedded,
+        'passkeys' => false,
+        'password_resets' => false,
+        'change_password' => false,
+        'confirm_password' => false,
+        'two_factor' => false,
     ],
 
-    // Sign-in through the embedded provider (AUTH_SIGN_IN=embedded). OAUTH_PROVIDER names the
+    // Sign-in through the embedded provider. OAUTH_PROVIDER names the
     // provider in every account binding: it is chosen once and never changed.
     'oauth_client' => [
         'provider' => env('OAUTH_PROVIDER', 'spgp'),
-        'base_url' => env('OAUTH_PROVIDER_URL', $embedded ? $providerUrl : ''),
+        'base_url' => env('OAUTH_PROVIDER_URL', $providerUrl),
         'client_id' => env('OAUTH_CLIENT_ID'),
         'client_secret' => env('OAUTH_CLIENT_SECRET'),
         'redirect_uri' => env('OAUTH_REDIRECT_URI', rtrim((string) env('APP_URL'), '/').'/oauth/callback'),
@@ -54,6 +53,23 @@ return [
         'drop_tables_on_rollback' => false,
     ],
 
+    // The identity provider's directory administration (/auth/admin/users) manages who
+    // administers this application through delegated access (contract v3,
+    // App\Services\Auth\DelegatedApplicationAccess). Off until configured; see docs/embedded-auth.md.
+    'delegated_access' => [
+        'enabled' => env('DELEGATED_ACCESS_ENABLED', false),
+        'writes_enabled' => env('DELEGATED_ACCESS_WRITES_ENABLED', false),
+        'issuer' => env('DELEGATED_ACCESS_ISSUER', $providerUrl),
+        'endpoint' => env('DELEGATED_ACCESS_ENDPOINT', rtrim((string) env('APP_URL'), '/').'/application-access'),
+        'application' => env('DELEGATED_ACCESS_APPLICATION', 'spgp'),
+        'public_keys' => env('DELEGATED_ACCESS_PUBLIC_KEYS', ''),
+        'oauth_provider' => env('OAUTH_PROVIDER', 'spgp'),
+        'nonce_connection' => env('DELEGATED_ACCESS_NONCE_CONNECTION'),
+        'receipt_connection' => env('DELEGATED_ACCESS_RECEIPT_CONNECTION', env('DELEGATED_ACCESS_NONCE_CONNECTION')),
+        'path' => '/application-access',
+        'per_minute' => 120,
+    ],
+
     'audit' => [
         // 'null' discards events; 'database' persists them to the package audit table.
         'driver' => env('BHERILA_AUTH_AUDIT_DRIVER', 'database'),
@@ -61,25 +77,6 @@ return [
         'routes_enabled' => env('BHERILA_AUTH_AUDIT_ROUTES', false),
         'retention_days' => env('BHERILA_AUTH_AUDIT_RETENTION_DAYS'),
         'admin_ability' => env('BHERILA_AUTH_AUDIT_ADMIN_ABILITY'),
-    ],
-
-    'throttle' => [
-        // Lockout on failed password logins, counted from auth_audit_log rows, so it needs the
-        // database audit driver above. AuthController::login checks it before the password.
-        'enabled' => env('BHERILA_AUTH_THROTTLE_ENABLED', true),
-        'max_attempts' => env('BHERILA_AUTH_THROTTLE_MAX_ATTEMPTS', 5),
-        'decay_minutes' => env('BHERILA_AUTH_THROTTLE_DECAY_MINUTES', 15),
-        // Per account + source pair, so a sprayer cannot lock an account out from elsewhere.
-        'key' => env('BHERILA_AUTH_THROTTLE_KEY', 'email_ip'),
-    ],
-
-    'password_resets' => [
-        'reset_url' => env('BHERILA_AUTH_PASSWORD_RESET_URL', env('APP_URL', '').'/reset-password/{token}?email={email}'),
-        'request_url' => env('BHERILA_AUTH_PASSWORD_REQUEST_URL', '/forgot-password'),
-        'redirect_after_reset' => env('BHERILA_AUTH_PASSWORD_RESET_REDIRECT', '/dashboard'),
-        'mail_subject' => env('BHERILA_AUTH_PASSWORD_RESET_MAIL_SUBJECT', 'Reset your :app password'),
-        'notice_subject' => env('BHERILA_AUTH_PASSWORD_NOTICE_MAIL_SUBJECT', 'Your :app password was changed'),
-        'verify_email_on_reset' => false,
     ],
 
     'two_factor' => [

@@ -2,20 +2,20 @@
 
 namespace App\Providers;
 
-use App\Support\SignIn;
 use BWH\AuthManager\Providers\EmbeddedServiceProvider;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The installed identity provider stays inert until AUTH_SIGN_IN=embedded. Package
- * discovery is off for it and for Passport (composer.json extra.laravel.dont-discover),
- * so under local sign-in nothing is mounted at /auth and Passport never boots.
+ * Registers the identity provider embedded at /auth. Package discovery is off for it and for
+ * Passport (composer.json extra.laravel.dont-discover), so it is registered here, first.
  */
 class EmbeddedAuthServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        if (! SignIn::embedded()) {
+        // config/auth-manager-embedded.php decides, so the answer survives config:cache (see
+        // the comment there). spgp:check-auth-deployable fails a deploy where it is not loaded.
+        if (! config('auth-manager-embedded.enabled')) {
             return;
         }
 

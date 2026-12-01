@@ -5,10 +5,9 @@ use App\Http\Controllers\Admin\InviteCodeController;
 use App\Http\Controllers\Admin\PromoCodeRepositoryController;
 use App\Http\Controllers\Admin\SeasonController;
 use App\Http\Controllers\Admin\SeasonPassTypeController;
-use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Api\V1\AdminPassRequestController as AdminApi;
 use App\Http\Controllers\Api\V1\UserPassRequestController as UserApi;
-use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Auth\ProviderLoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PassRequestController;
 use App\Http\Controllers\QuestionController;
@@ -60,9 +59,12 @@ Route::prefix('v1')->middleware(['throttle:pass-request-api', AuthenticatePassRe
 |--------------------------------------------------------------------------
 */
 
+// Signing out ends the provider session too. Outside `auth` on purpose, as on the web
+// route: a page left open past its session must still end the provider's.
+Route::middleware('web')->post('/logout', [ProviderLoginController::class, 'logout']);
+
 // These routes use session-based authentication
 Route::middleware(['web', 'auth'])->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/dashboard/redeem-invite', [DashboardController::class, 'redeemInviteCode']);
 
     // Pass request routes
@@ -124,10 +126,5 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::get('/email-log/list', [EmailLogController::class, 'list']);
 
         // Users
-        Route::get('/users/list', [UserController::class, 'list']);
-        Route::post('/users', [UserController::class, 'store']);
-        Route::put('/users/{id}', [UserController::class, 'update']);
-        Route::delete('/users/{id}', [UserController::class, 'destroy']);
-        Route::post('/users/{id}/impersonate', [AuthController::class, 'impersonate']);
     });
 });

@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Sign-in and sign-out through the provider embedded at /auth (AUTH_SIGN_IN=embedded). The
+ * Sign-in and sign-out through the provider embedded at /auth. The
  * provider checks passwords, emailed codes and passkeys; this application binds the result
  * to an account by provider and subject (App\Support\EmbeddedProviderAccounts).
  */
