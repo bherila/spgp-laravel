@@ -10,8 +10,8 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "bherila/auth-laravel": "dev-fix/provider-access-denials#ffc6f1a07f9a2f335683b9763b0e6fc90ebb78f5 as 0.32.4",
-        "bherila/auth-manager": "dev-fix/explicit-sso-launches#d10ead2ce428c7354aa0fec7fd62f4b95572274e as 0.1.22",
+        "bherila/auth-laravel": "^0.32.4",
+        "bherila/auth-manager": "0.1.22",
         "erusev/parsedown": "^1.7",
         "laravel/framework": "^13.44.1",
         "laravel/mcp": "^1.1",
@@ -106,12 +106,48 @@
     "prefer-stable": true,
     "repositories": [
         {
-            "type": "git",
-            "url": "https://github.com/bherila/auth-laravel.git"
-        },
-        {
-            "type": "git",
-            "url": "https://github.com/bherila/auth-manager.git"
+            "type": "package",
+            "package": {
+                "name": "bherila/auth-manager",
+                "version": "0.1.22",
+                "type": "project",
+                "require": {
+                    "php": "^8.5",
+                    "bherila/auth-laravel": "^0.32.2",
+                    "laravel/framework": "^13.44.1",
+                    "laravel/passport": "^13.12",
+                    "laravel/tinker": "^3.2",
+                    "league/flysystem-aws-s3-v3": "^3.35.3",
+                    "symfony/brevo-mailer": "^8.2",
+                    "symfony/http-client": "^8.2"
+                },
+                "autoload": {
+                    "psr-4": {
+                        "BWH\\AuthManager\\": "app/",
+                        "BWH\\AuthManager\\Database\\Factories\\": "database/factories/",
+                        "BWH\\AuthManager\\Database\\Seeders\\": "database/seeders/"
+                    }
+                },
+                "extra": {
+                    "laravel": {
+                        "providers": [
+                            "BWH\\AuthManager\\Providers\\EmbeddedServiceProvider"
+                        ],
+                        "dont-discover": []
+                    }
+                },
+                "dist": {
+                    "type": "zip",
+                    "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.22/auth-manager-source-v0.1.22.zip",
+                    "shasum": "918d0394a5a8e928a79742087b3d5e8057461eb5",
+                    "reference": "b3443b2da29704351213f19133270884af725f8c"
+                },
+                "source": {
+                    "type": "git",
+                    "url": "https://github.com/bherila/auth-manager.git",
+                    "reference": "b3443b2da29704351213f19133270884af725f8c"
+                }
+            }
         }
     ]
 }
