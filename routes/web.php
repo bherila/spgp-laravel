@@ -31,7 +31,7 @@ Route::middleware('guest')->group(function () {
 
 // Sign-in goes through the identity provider embedded at /auth, which checks passwords, emailed
 // codes and passkeys and owns recovery (docs/embedded-auth.md).
-Route::get('/login', [ProviderLoginController::class, 'redirect'])->middleware('guest')->name('login');
+Route::get('/login', [ProviderLoginController::class, 'redirect'])->name('login');
 // Not guest-only: the package refuses a response for a flow this session did not start.
 Route::get('/oauth/callback', [ProviderLoginController::class, 'callback'])
     ->middleware('throttle:30,1,oauth-callback')->name('oauth.callback');

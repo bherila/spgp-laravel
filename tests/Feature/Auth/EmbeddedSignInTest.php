@@ -7,6 +7,7 @@ use BWH\AuthManager\Embedded\EmbeddedContext;
 use BWH\AuthManager\Models\User as ProviderUser;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\Support\EmbeddedAuthTestCase;
 
 /**
@@ -24,6 +25,43 @@ class EmbeddedSignInTest extends EmbeddedAuthTestCase
         $this->get('/login')->assertRedirectContains(self::ORIGIN.'/auth/oauth/authorize');
         // Served, and refusing a response for a flow this session never started.
         $this->get('/oauth/callback')->assertForbidden();
+    }
+
+    public function test_a_denied_application_returns_to_the_real_embedded_launcher_without_ending_its_provider_session(): void
+    {
+        config(['auth-manager.sign_in.code_after_password' => false, 'application-registry.default_application' => 'spgp']);
+        [$provider, $client, $secret] = $this->grantedClient('synthetic-launch@example.test');
+        config([
+            'bherila-auth.oauth_client.client_id' => (string) $client->getKey(),
+            'bherila-auth.oauth_client.client_secret' => $secret,
+        ]);
+        $this->get('/auth/login')->assertOk();
+        $signedIn = $this->post('/auth/login', ['email' => $provider->email, 'password' => self::PASSWORD])->assertRedirect();
+        $providerCookie = $signedIn->getCookie('auth_manager_session');
+        $this->assertNotNull($providerCookie);
+        $this->assertAuthenticatedAs($provider, 'auth-manager');
+        $this->assertGuest('web');
+        Http::preventStrayRequests();
+        Http::fake([
+            self::ORIGIN.'/auth/oauth/token' => Http::response(['token_type' => 'Bearer', 'access_token' => 'synthetic-access-token', 'expires_in' => 3600]),
+            self::ORIGIN.'/auth/api/oauth/user' => Http::response([
+                'sub' => (string) $provider->getKey(), 'name' => 'Synthetic Person',
+                'email' => $provider->email, 'email_verified' => false,
+            ]),
+        ]);
+
+        $this->freshRequest()->withSession(['oauth.login.state' => 'expected-state', 'oauth.login.code_verifier' => str_repeat('v', 64)])
+            ->get('/oauth/callback?state=expected-state&code=synthetic-code')
+            ->assertRedirect(self::ORIGIN.'/auth/applications?access_denied=1');
+        $this->assertGuest('web');
+        $this->assertSame(0, User::count());
+
+        $this->freshRequest()->withCookie('auth_manager_session', (string) $providerCookie->getValue())
+            ->get('/auth/applications?access_denied=1')->assertOk()
+            ->assertSee('That application is not available to this account.');
+        $this->assertAuthenticatedAs($provider, 'auth-manager');
+        $this->assertGuest('web');
+        Http::assertSentCount(2);
     }
 
     public function test_local_credential_pages_are_not_served(): void

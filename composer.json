@@ -10,8 +10,8 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "bherila/auth-laravel": "^0.32.2",
-        "bherila/auth-manager": "0.1.21",
+        "bherila/auth-laravel": "^0.32.4",
+        "bherila/auth-manager": "0.1.22",
         "erusev/parsedown": "^1.7",
         "laravel/framework": "^13.44.1",
         "laravel/mcp": "^1.1",
@@ -109,7 +109,7 @@
             "type": "package",
             "package": {
                 "name": "bherila/auth-manager",
-                "version": "0.1.21",
+                "version": "0.1.22",
                 "type": "project",
                 "require": {
                     "php": "^8.5",
@@ -138,14 +138,14 @@
                 },
                 "dist": {
                     "type": "zip",
-                    "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.21/auth-manager-source-v0.1.21.zip",
-                    "shasum": "0bad50702192ea3e1f7963540072d2970de9bb56",
-                    "reference": "55d6e50ec98ab62be3e0eab42d807dfe1d919611"
+                    "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.22/auth-manager-source-v0.1.22.zip",
+                    "shasum": "918d0394a5a8e928a79742087b3d5e8057461eb5",
+                    "reference": "b3443b2da29704351213f19133270884af725f8c"
                 },
                 "source": {
                     "type": "git",
                     "url": "https://github.com/bherila/auth-manager.git",
-                    "reference": "55d6e50ec98ab62be3e0eab42d807dfe1d919611"
+                    "reference": "b3443b2da29704351213f19133270884af725f8c"
                 }
             }
         }

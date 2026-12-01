@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1c0a06528f5a4a1820abe43b5d2c63fb",
+    "content-hash": "1b235ee5d45c92d6dde494d63383a27a",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -159,16 +159,16 @@
         },
         {
             "name": "bherila/auth-laravel",
-            "version": "v0.32.2",
+            "version": "v0.32.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bherila/auth-laravel.git",
-                "reference": "6fb840ec10c35cc646d1fc89ba92ba604f536372"
+                "reference": "b3a2c51fb0e66fcc2b50d29b6abc5eb4ed2f2436"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bherila/auth-laravel/zipball/6fb840ec10c35cc646d1fc89ba92ba604f536372",
-                "reference": "6fb840ec10c35cc646d1fc89ba92ba604f536372",
+                "url": "https://api.github.com/repos/bherila/auth-laravel/zipball/b3a2c51fb0e66fcc2b50d29b6abc5eb4ed2f2436",
+                "reference": "b3a2c51fb0e66fcc2b50d29b6abc5eb4ed2f2436",
                 "shasum": ""
             },
             "require": {
@@ -182,14 +182,14 @@
                 "illuminate/routing": "^13.0",
                 "illuminate/support": "^13.0",
                 "illuminate/validation": "^13.0",
-                "lcobucci/jwt": "^5.6",
+                "lcobucci/jwt": "^5.6.2",
                 "php": "^8.5",
                 "symfony/uid": "^7.4 || ^8.0",
-                "web-auth/webauthn-lib": "^5.3.5"
+                "web-auth/webauthn-lib": "^5.3.17"
             },
             "require-dev": {
                 "laravel/passport": "^13.0",
-                "laravel/pint": "^1.29.3",
+                "laravel/pint": "^1.32.3",
                 "orchestra/testbench": "^11.0"
             },
             "suggest": {
@@ -218,21 +218,21 @@
                 "issues": "https://github.com/bherila/auth-laravel/issues",
                 "source": "https://github.com/bherila/auth-laravel"
             },
-            "time": "2026-11-27T18:57:53+00:00"
+            "time": "2026-12-01T07:29:39+00:00"
         },
         {
             "name": "bherila/auth-manager",
-            "version": "0.1.21",
+            "version": "0.1.22",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bherila/auth-manager.git",
-                "reference": "55d6e50ec98ab62be3e0eab42d807dfe1d919611"
+                "reference": "b3443b2da29704351213f19133270884af725f8c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.21/auth-manager-source-v0.1.21.zip",
-                "reference": "55d6e50ec98ab62be3e0eab42d807dfe1d919611",
-                "shasum": "0bad50702192ea3e1f7963540072d2970de9bb56"
+                "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.22/auth-manager-source-v0.1.22.zip",
+                "reference": "b3443b2da29704351213f19133270884af725f8c",
+                "shasum": "918d0394a5a8e928a79742087b3d5e8057461eb5"
             },
             "require": {
                 "bherila/auth-laravel": "^0.32.2",
