@@ -8,6 +8,8 @@ type NavbarProps = {
   isAdmin: boolean;
   /** The identity provider's settings page, which owns passwords and passkeys. */
   accountSettingsUrl: string;
+  /** The identity provider's directory administration, where people are managed. */
+  directoryUrl: string;
 };
 
 type ThemeMode = 'system' | 'dark' | 'light';
@@ -19,7 +21,7 @@ function applyTheme(mode: ThemeMode) {
   root.classList.toggle('dark', isDark);
 }
 
-export default function Navbar({ authenticated, isAdmin, accountSettingsUrl }: NavbarProps) {
+export default function Navbar({ authenticated, isAdmin, accountSettingsUrl, directoryUrl }: NavbarProps) {
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -92,7 +94,7 @@ export default function Navbar({ authenticated, isAdmin, accountSettingsUrl }: N
                 {adminMenuOpen && (
                   <div className='absolute top-full left-0 mt-1 w-40 bg-background border rounded-md shadow-lg z-50'>
                     <a
-                      href='/auth/admin/users'
+                      href={directoryUrl}
                       className='block px-4 py-2 text-sm hover:bg-muted'
                     >
                       Users
@@ -228,7 +230,7 @@ export default function Navbar({ authenticated, isAdmin, accountSettingsUrl }: N
                 <ul className='pl-6 space-y-3 border-l ml-2'>
                   <li>
                     <a 
-                      href='/auth/admin/users' 
+                      href={directoryUrl} 
                       className='block text-sm hover:underline'
                       onClick={() => setMobileMenuOpen(false)}
                     >

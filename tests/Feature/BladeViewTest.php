@@ -114,4 +114,13 @@ class BladeViewTest extends ViteTestCase
             ->get('/admin/users')
             ->assertRedirect('/auth/admin/users');
     }
+
+    public function test_directory_links_follow_the_providers_configured_address(): void
+    {
+        config(['bherila-auth.oauth_client.base_url' => 'https://app.example.test/identity']);
+
+        $this->actingAs($this->admin)->get('/admin/users')->assertRedirect('https://app.example.test/identity/admin/users');
+        $this->actingAs($this->admin)->get('/dashboard')
+            ->assertSee('data-directory-url="https://app.example.test/identity/admin/users"', false);
+    }
 }

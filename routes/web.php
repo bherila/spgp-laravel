@@ -9,6 +9,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PassRequestController;
 use App\Providers\AppServiceProvider;
+use App\Support\IdentityProvider;
 use Illuminate\Support\Facades\Route;
 
 // Home page - redirect based on auth status
@@ -56,6 +57,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/seasons/{id}/promo-codes', [PromoCodeRepositoryController::class, 'index'])->name('admin.seasons.promo-codes');
         Route::get('/email-log', [EmailLogController::class, 'index'])->name('admin.email-log');
         // People are managed in the identity provider's directory administration.
-        Route::redirect('/users', '/auth/admin/users')->name('admin.users');
+        Route::get('/users', fn () => redirect()->away(IdentityProvider::directoryUrl()))->name('admin.users');
     });
 });
