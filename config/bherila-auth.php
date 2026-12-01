@@ -32,6 +32,7 @@ return [
         'token_path' => '/oauth/token',
         'identity_path' => '/api/oauth/user',
         'end_session_path' => '/oauth/end-session',
+        'application_launcher_path' => '/applications',
         'issuer' => env('OAUTH_PROVIDER_ISSUER'),
         'authorization_response_iss' => env('OAUTH_AUTHORIZATION_RESPONSE_ISS', 'when_present'),
         'pending_flow_ttl' => 1800,
@@ -43,6 +44,8 @@ return [
     // Accounts are admitted here, by invite code, never by a first sign-in.
     'oauth_login' => [
         'accounts' => EmbeddedProviderAccounts::class,
+        'reuse_existing_session' => true,
+        'redirect_denied_to_provider' => true,
         // The provider proves an address with the code it emails after a password, so a
         // sign-in it reports unverified is refused before any account is touched.
         'refuse_unverified_email' => (bool) env('BHERILA_AUTH_OAUTH_REFUSE_UNVERIFIED_EMAIL', true),

@@ -6,6 +6,7 @@ use App\Models\User;
 use BWH\Auth\Contracts\AuthUserPolicy;
 use BWH\Auth\Http\Middleware\RequireActiveProviderSession;
 use BWH\Auth\OAuth\AuthenticationRequirement;
+use BWH\Auth\OAuth\ProviderApplications;
 use BWH\Auth\OAuth\Session\AuthenticationContext;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Contracts\Foundation\Application;
@@ -95,7 +96,8 @@ class ProviderSignInTest extends TestCase
     {
         $this->fakeProvider('515', 'Not Verified', 'unverified@example.test', emailVerified: false);
 
-        $this->returnFromProvider()->assertForbidden();
+        $this->withSession(['oauth.login.state' => 'expected-state', 'oauth.login.code_verifier' => str_repeat('v', 64)])
+            ->getJson('/oauth/callback?state=expected-state&code=authorization-code')->assertForbidden();
 
         $this->assertSame(0, User::count());
         $this->assertGuest();
@@ -261,6 +263,32 @@ class ProviderSignInTest extends TestCase
         $this->post('/logout')->assertRedirect('/');
 
         $this->assertGuest();
+    }
+
+    public function test_a_browser_admission_denial_returns_to_the_embedded_provider_and_clears_cached_applications(): void
+    {
+        $this->fakeProvider('synthetic-browser-denied', 'Synthetic User', 'synthetic-browser-denied@example.test', emailVerified: false);
+        $this->withSession([ProviderApplications::SESSION_KEY => [
+            ['key' => 'synthetic-app', 'name' => 'Synthetic Application', 'url' => 'https://app.example.test/login'],
+        ]]);
+
+        $this->returnFromProvider()
+            ->assertRedirect('https://app.example.test/auth/applications?access_denied=1')
+            ->assertSessionMissing(ProviderApplications::SESSION_KEY);
+
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_a_json_admission_denial_keeps_its_forbidden_response(): void
+    {
+        $this->fakeProvider('synthetic-json-denied', 'Synthetic User', 'synthetic-json-denied@example.test', emailVerified: false);
+
+        $this->withSession(['oauth.login.state' => 'expected-state', 'oauth.login.code_verifier' => str_repeat('v', 64)])
+            ->getJson('/oauth/callback?state=expected-state&code=authorization-code')->assertForbidden();
+
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 0);
     }
 
     private function returnFromProvider(): TestResponse
