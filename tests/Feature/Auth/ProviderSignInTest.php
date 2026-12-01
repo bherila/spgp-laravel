@@ -94,6 +94,17 @@ class ProviderSignInTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_both_sign_out_routes_end_the_session(): void
+    {
+        foreach (['/logout', '/api/logout'] as $path) {
+            $this->actingAs(User::factory()->create(['oauth_provider' => 'spgp', 'oauth_subject' => (string) random_int(1000, 9999)]));
+
+            $this->post($path)->assertRedirect();
+
+            $this->assertGuest();
+        }
+    }
+
     public function test_every_web_route_ends_sessions_the_provider_has_ended(): void
     {
         $this->assertContains(RequireActiveProviderSession::class, $this->app['router']->getMiddlewareGroups()['web']);
