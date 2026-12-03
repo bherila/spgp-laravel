@@ -31,7 +31,16 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'is_admin' => false,
             'remember_token' => Str::random(10),
+            'agreement_accepted_at' => now(),
         ];
+    }
+
+    /** Someone the provider admitted who has not yet accepted the confidentiality agreement. */
+    public function withoutAgreement(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'agreement_accepted_at' => null,
+        ]);
     }
 
     /**

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAgreementAccepted;
 use BWH\Auth\Http\Middleware\RequireActiveProviderSession;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
@@ -25,6 +26,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // A no-op until BHERILA_AUTH_PROVIDER_IDENTITY_ENABLED (or a recorded cutover); the
         // `logout` route is always let through (bherila-auth.provider_identity.except_routes).
         $middleware->web(append: [RequireActiveProviderSession::class]);
+
+        // The confidentiality agreement, on every signed-in page and session API route.
+        $middleware->alias(['agreement' => EnsureAgreementAccepted::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request, Throwable $exception): bool => $request->is('api/v1/*', 'mcp/*')

@@ -100,6 +100,7 @@ class AuthTest extends TestCase
         $this->assertNotNull($user);
         $this->assertEquals('Test', $user->first_name);
         $this->assertEquals('User', $user->last_name);
+        $this->assertNotNull($user->agreement_accepted_at, 'Registering accepts the agreement');
         $this->assertTrue(
             $user->inviteCodes()->where('invite_codes.id', $inviteCode->id)->exists(),
             'User should be linked to the invite code via pivot table'
@@ -174,6 +175,7 @@ class AuthTest extends TestCase
             'last_name' => 'User',
             'email' => 'test@example.com',
             'password' => bcrypt('password'),
+            'agreement_accepted_at' => now(),
         ]);
 
         $response = $this->actingAs($user)->get('/dashboard');

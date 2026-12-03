@@ -6,7 +6,7 @@ recovery. This application keeps only what is its own:
 
 | Here | At the provider (`/auth`) |
 |---|---|
-| `/register`: invite code and confidentiality agreement | Sign-in, emailed codes, passkeys, password reset |
+| `/register`: invite code and confidentiality agreement, or a redirect to `/auth/codes` once season codes live at the provider ([season codes](season-codes.md)); `/agreement` for people the provider admitted | Sign-in, emailed codes, passkeys, password reset |
 | `/login`: a redirect to the provider; `/oauth/callback`; `/logout` | Account settings (`/auth/settings`): password and passkeys |
 | This application's admin pages (seasons, invites, pass requests), gated by `is_admin` | People (`/auth/admin/users`, which `/admin/users` redirects to): adding people, granting them this application, addresses, passwords, disabling, and through delegated access, who administers this application |
 
