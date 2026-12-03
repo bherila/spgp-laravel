@@ -125,7 +125,8 @@ class SeasonCodesTest extends TestCase
     {
         $user = tap($this->person())->save();
         $season = $this->laterSeason();
-        Http::fake(['https://app.example.test/auth/api/reconciliation/code-redemptions*' => Http::response(self::feed([
+        // A new response per request: the client streams the body, so a shared one reads empty the second time.
+        Http::fake(['https://app.example.test/auth/api/reconciliation/code-redemptions*' => fn () => Http::response(self::feed([
             self::redemption(7, '41', 3, ['season_id' => $season->id]),
             self::redemption(8, '41', 4, ['season_id' => 999999]),
             self::redemption(9, '41', 5, null),
