@@ -44,19 +44,50 @@ interface Season {
 
 interface InviteCode {
   id: number;
-  season_id: number;
-  season?: Season;
+  // 'provider': a code at the identity provider, whose text is shown only when it is created.
+  source: 'local' | 'provider';
+  season_id: number | null;
+  season?: Season | null;
   invite_code: string;
+  label?: string | null;
   max_number_of_uses: number;
   usage_count: number;
+  status?: 'active' | 'revoked' | 'expired' | 'used_up';
+  expires_at?: string | null;
   deleted_at: string | null;
-  created_at: string;
-  updated_at: string;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 interface AdminInvitesData {
   inviteCodes: InviteCode[];
   seasons: Season[];
+  // Season codes live at the identity provider (docs/season-codes.md).
+  atProvider: boolean;
+  providerError: string | null;
+}
+
+function statusBadge(code: InviteCode) {
+  if (code.source === 'provider') {
+    switch (code.status) {
+      case 'revoked':
+        return <Badge variant="secondary">Revoked</Badge>;
+      case 'expired':
+        return <Badge variant="secondary">Expired</Badge>;
+      case 'used_up':
+        return <Badge variant="destructive">Exhausted</Badge>;
+      default:
+        return <Badge variant="default">Active</Badge>;
+    }
+  }
+  if (code.deleted_at) {
+    return <Badge variant="secondary">Archived</Badge>;
+  }
+  return code.usage_count >= code.max_number_of_uses ? (
+    <Badge variant="destructive">Exhausted</Badge>
+  ) : (
+    <Badge variant="default">Active</Badge>
+  );
 }
 
 interface AdminInvitesProps {
@@ -67,8 +98,11 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
   
   const [inviteCodes, setInviteCodes] = useState<InviteCode[]>(initialData.inviteCodes);
   const seasons = initialData.seasons;
+  const atProvider = initialData.atProvider;
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialData.providerError);
+  // The text of a code just created at the provider: shown once, then never again.
+  const [createdCode, setCreatedCode] = useState<string | null>(null);
   const [includeArchived, setIncludeArchived] = useState(false);
   
   // Modal states
@@ -110,17 +144,20 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
     setFormError(null);
     
     try {
-      await apiRequest<void>('/api/admin/invites', {
+      const created = await apiRequest<InviteCode>('/api/admin/invites', {
         method: 'POST',
         json: {
           season_id: parseInt(formSeasonId, 10),
-          invite_code: formInviteCode,
+          invite_code: atProvider && formInviteCode.trim() === '' ? null : formInviteCode,
           max_number_of_uses: parseInt(formMaxUses, 10),
         },
         errorMessage: 'Failed to create invite code',
       });
 
       setCreateModalOpen(false);
+      if (created.source === 'provider') {
+        setCreatedCode(created.invite_code);
+      }
       setFormSeasonId('');
       setFormInviteCode('');
       setFormMaxUses('1');
@@ -171,10 +208,17 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
     setFormError(null);
     
     try {
-      await apiRequest<void>(`/api/admin/invites/${selectedCode.id}`, {
-        method: 'DELETE',
-        errorMessage: 'Failed to archive invite code',
-      });
+      if (selectedCode.source === 'provider') {
+        await apiRequest<void>(`/api/admin/invites/provider/${selectedCode.id}/revoke`, {
+          method: 'POST',
+          errorMessage: 'Failed to revoke invite code',
+        });
+      } else {
+        await apiRequest<void>(`/api/admin/invites/${selectedCode.id}`, {
+          method: 'DELETE',
+          errorMessage: 'Failed to archive invite code',
+        });
+      }
 
       setArchiveModalOpen(false);
       setSelectedCode(null);
@@ -201,7 +245,7 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
 
   const openEditModal = (code: InviteCode) => {
     setSelectedCode(code);
-    setFormSeasonId(code.season_id.toString());
+    setFormSeasonId(code.season_id?.toString() ?? '');
     setFormInviteCode(code.invite_code);
     setFormMaxUses(code.max_number_of_uses.toString());
     setFormError(null);
@@ -229,6 +273,7 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
           <MainTitle>Season Invite Codes</MainTitle>
           <p className="text-muted-foreground mt-2">
             Manage invite codes that grant access to specific seasons.
+            {atProvider && ' New codes are kept by the identity provider, which admits whoever redeems one.'}
           </p>
         </div>
         <Button onClick={openCreateModal}>
@@ -249,7 +294,7 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
           className="h-4 w-4 rounded border-gray-300"
         />
         <label htmlFor="includeArchived" className="text-sm">
-          Show archived codes
+          {atProvider ? 'Show archived and revoked codes' : 'Show archived codes'}
         </label>
       </div>
 
@@ -284,28 +329,36 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
                 </TableRow>
               ) : (
                 inviteCodes.map((code) => (
-                  <TableRow key={code.id} className={code.deleted_at ? 'opacity-60' : ''}>
+                  <TableRow key={`${code.source}-${code.id}`} className={code.deleted_at ? 'opacity-60' : ''}>
                     <TableCell>
                       {code.season ? `${code.season.pass_name} ${code.season.pass_year}` : 'Unknown'}
                     </TableCell>
-                    <TableCell className="font-mono">{code.invite_code}</TableCell>
-                    <TableCell>{code.max_number_of_uses}</TableCell>
-                    <TableCell>{code.usage_count}</TableCell>
-                    <TableCell>
-                      {code.deleted_at ? (
-                        <Badge variant="secondary">Archived</Badge>
-                      ) : code.usage_count >= code.max_number_of_uses ? (
-                        <Badge variant="destructive">Exhausted</Badge>
-                      ) : (
-                        <Badge variant="default">Active</Badge>
+                    <TableCell className="font-mono">
+                      {code.invite_code}
+                      {atProvider && code.source === 'local' && (
+                        <Badge variant="outline" className="ml-2 font-sans">Legacy</Badge>
                       )}
                     </TableCell>
+                    <TableCell>{code.max_number_of_uses}</TableCell>
+                    <TableCell>{code.usage_count}</TableCell>
+                    <TableCell>{statusBadge(code)}</TableCell>
                     <TableCell>
-                      {formatDateTime(code.created_at)}
+                      {code.created_at ? formatDateTime(code.created_at) : ''}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
-                        {code.deleted_at ? (
+                        {code.source === 'provider' || atProvider ? (
+                          !code.deleted_at && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              title={code.source === 'provider' ? 'Revoke' : 'Archive'}
+                              onClick={() => openArchiveModal(code)}
+                            >
+                              <Archive className="w-4 h-4" />
+                            </Button>
+                          )
+                        ) : code.deleted_at ? (
                           <Button
                             variant="outline"
                             size="sm"
@@ -348,7 +401,9 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
           <DialogHeader>
             <DialogTitle>Create Season Invite Code</DialogTitle>
             <DialogDescription>
-              Create a new invite code for user registration and season access.
+              {atProvider
+                ? 'People who redeem it are admitted and given the season. You see its text once, after creating it.'
+                : 'Create a new invite code for user registration and season access.'}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreate}>
@@ -379,10 +434,13 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
                   id="create-invite-code"
                   value={formInviteCode}
                   onChange={(e) => setFormInviteCode(e.target.value)}
-                  placeholder="WELCOME2026"
-                  required
-                  maxLength={255}
+                  placeholder={atProvider ? 'Leave blank to generate one' : 'WELCOME2026'}
+                  required={!atProvider}
+                  maxLength={atProvider ? 64 : 255}
                 />
+                {atProvider && (
+                  <p className="text-xs text-muted-foreground">6 to 32 letters and digits; dashes and spaces are ignored.</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="create-max-uses">Maximum Uses</Label>
@@ -477,10 +535,11 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
       <Dialog open={archiveModalOpen} onOpenChange={setArchiveModalOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Archive Invite Code</DialogTitle>
+            <DialogTitle>{selectedCode?.source === 'provider' ? 'Revoke Invite Code' : 'Archive Invite Code'}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to archive the invite code "{selectedCode?.invite_code}"?
-              This will prevent new users from using it, but it can be restored later.
+              {selectedCode?.source === 'provider'
+                ? `Revoke the invite code "${selectedCode.invite_code}"? Nobody can redeem it afterwards. People who already did keep the season. This can't be undone.`
+                : `Are you sure you want to archive the invite code "${selectedCode?.invite_code ?? ''}"? This will prevent new users from using it, but it can be restored later.`}
             </DialogDescription>
           </DialogHeader>
           {formError && (
@@ -498,7 +557,27 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
               onClick={handleArchive}
               disabled={formSubmitting}
             >
-              {formSubmitting ? 'Archiving...' : 'Archive'}
+              {selectedCode?.source === 'provider'
+                ? formSubmitting ? 'Revoking...' : 'Revoke'
+                : formSubmitting ? 'Archiving...' : 'Archive'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* The code just created at the provider, shown once */}
+      <Dialog open={createdCode !== null} onOpenChange={(open) => !open && setCreatedCode(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Invite code created</DialogTitle>
+            <DialogDescription>
+              Copy it now: the identity provider keeps only a fingerprint of it, so it can't be shown again.
+            </DialogDescription>
+          </DialogHeader>
+          <p className="rounded-md border bg-muted p-4 text-center font-mono text-lg">{createdCode}</p>
+          <DialogFooter>
+            <Button type="button" onClick={() => setCreatedCode(null)}>
+              Done
             </Button>
           </DialogFooter>
         </DialogContent>

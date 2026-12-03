@@ -22,5 +22,12 @@ Schedule::command('spgp:register-pending-identities')
     ->onOneServer()
     ->withoutOverlapping();
 
+// Record the seasons people redeemed at the identity provider (docs/season-codes.md). Does
+// nothing while season codes live in this application.
+Schedule::command('spgp:sync-season-code-redemptions')
+    ->everyFiveMinutes()
+    ->onOneServer()
+    ->withoutOverlapping();
+
 // Keep delegated access replay storage bounded, even while delegated access is switched off.
 Schedule::command('bherila-auth:prune-delegated-nonces')->daily()->onOneServer()->withoutOverlapping();

@@ -25,6 +25,7 @@ class User extends Authenticatable
         'email',
         'password',
         'is_admin',
+        'agreement_accepted_at',
     ];
 
     /**
@@ -60,6 +61,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'last_login_at' => 'datetime',
+            'agreement_accepted_at' => 'datetime',
         ];
     }
 
@@ -106,6 +108,22 @@ class User extends Authenticatable
     public function inviteCodes(): BelongsToMany
     {
         return $this->belongsToMany(InviteCode::class)->withTimestamps();
+    }
+
+    /**
+     * The seasons this person has through the identity provider's invite codes.
+     *
+     * @return HasMany<SeasonCodeRedemption, $this>
+     */
+    public function seasonCodeRedemptions(): HasMany
+    {
+        return $this->hasMany(SeasonCodeRedemption::class);
+    }
+
+    /** Whether this person has accepted the confidentiality agreement. */
+    public function hasAcceptedAgreement(): bool
+    {
+        return $this->agreement_accepted_at !== null;
     }
 
     /**

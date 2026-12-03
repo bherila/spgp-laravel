@@ -29,6 +29,7 @@ class SeasonTest extends TestCase
             'email' => 'admin@example.com',
             'password' => bcrypt('password'),
             'is_admin' => true,
+            'agreement_accepted_at' => now(),
         ]);
 
         $response = $this->actingAs($admin)->post('/api/admin/seasons', [
@@ -58,6 +59,7 @@ class SeasonTest extends TestCase
             'email' => 'admin@example.com',
             'password' => bcrypt('password'),
             'is_admin' => true,
+            'agreement_accepted_at' => now(),
         ]);
 
         $season = Season::create([

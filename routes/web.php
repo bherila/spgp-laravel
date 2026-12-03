@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\EmailLogController;
+use App\Http\Controllers\AgreementController;
 use App\Http\Controllers\Admin\InviteCodeController;
 use App\Http\Controllers\Admin\PromoCodeRepositoryController;
 use App\Http\Controllers\Admin\SeasonController;
@@ -21,8 +22,10 @@ Route::get('/', function () {
     return redirect('/login');
 });
 
-// Registration stays here: the invite code and the agreement are this application's admission
-// rules. It also creates the person's identity at the provider (App\Services\Auth\ProviderRegistration).
+// Registration stays here while season codes do: the invite code and the agreement are this
+// application's admission rules. It also creates the person's identity at the provider
+// (App\Services\Auth\ProviderRegistration). Once season codes live at the provider it sends
+// people to the provider's code page instead (docs/season-codes.md).
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])
@@ -38,8 +41,15 @@ Route::get('/oauth/callback', [ProviderLoginController::class, 'callback'])
 // Outside `auth`, so a page left open past its session still ends the provider's session.
 Route::post('/logout', [ProviderLoginController::class, 'logout'])->name('logout');
 
-// Authenticated View routes
+// The confidentiality agreement, for people the provider admitted without registering here.
 Route::middleware('auth')->group(function () {
+    Route::get('/agreement', [AgreementController::class, 'show'])->name('agreement.show');
+    Route::post('/agreement', [AgreementController::class, 'accept'])
+        ->middleware('throttle:10,1,agreement')->name('agreement.accept');
+});
+
+// Authenticated View routes
+Route::middleware(['auth', 'agreement'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/pass-requests-view', [DashboardController::class, 'index'])->name('dashboard.pass-requests'); // Alias for consistent naming if needed
 

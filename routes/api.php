@@ -64,8 +64,9 @@ Route::prefix('v1')->middleware(['throttle:pass-request-api', AuthenticatePassRe
 Route::middleware('web')->post('/logout', [ProviderLoginController::class, 'logout']);
 
 // These routes use session-based authentication
-Route::middleware(['web', 'auth'])->group(function () {
-    Route::post('/dashboard/redeem-invite', [DashboardController::class, 'redeemInviteCode']);
+Route::middleware(['web', 'auth', 'agreement'])->group(function () {
+    Route::post('/dashboard/redeem-invite', [DashboardController::class, 'redeemInviteCode'])
+        ->middleware('throttle:10,1,redeem-invite');
 
     // Pass request routes
     Route::get('/pass-requests', [PassRequestController::class, 'list']);
@@ -95,6 +96,7 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::put('/invites/{id}', [InviteCodeController::class, 'update']);
         Route::delete('/invites/{id}', [InviteCodeController::class, 'archive']);
         Route::post('/invites/{id}/restore', [InviteCodeController::class, 'restore']);
+        Route::post('/invites/provider/{id}/revoke', [InviteCodeController::class, 'revokeAtProvider'])->whereNumber('id');
 
         // Seasons
         Route::get('/seasons/list', [SeasonController::class, 'list']);

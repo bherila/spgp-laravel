@@ -83,4 +83,14 @@ class Season extends Model
     {
         return $this->hasMany(InviteCode::class);
     }
+
+    /**
+     * The people who have this season through the identity provider's invite codes.
+     *
+     * @return HasMany<SeasonCodeRedemption, $this>
+     */
+    public function seasonCodeRedemptions(): HasMany
+    {
+        return $this->hasMany(SeasonCodeRedemption::class);
+    }
 }
