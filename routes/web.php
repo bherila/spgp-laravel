@@ -1,10 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\EmailLogController;
-use App\Http\Controllers\AgreementController;
 use App\Http\Controllers\Admin\InviteCodeController;
 use App\Http\Controllers\Admin\PromoCodeRepositoryController;
 use App\Http\Controllers\Admin\SeasonController;
+use App\Http\Controllers\AgreementController;
 use App\Http\Controllers\Auth\ProviderLoginController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\SerializesDatesAsLocal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * A season someone has through one of the identity provider's invite codes
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $season_id
  * @property int $provider_code_id
  * @property int|null $provider_redemption_id
- * @property \Illuminate\Support\Carbon $redeemed_at
+ * @property Carbon $redeemed_at
  */
 class SeasonCodeRedemption extends Model
 {
