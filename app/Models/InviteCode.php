@@ -9,6 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * A season invite code from before season codes moved to the identity provider
+ * (docs/season-codes.md). None admits anyone now; the people who redeemed one
+ * (invite_code_user) keep its season, archived or not.
+ */
 class InviteCode extends Model
 {
     use HasFactory, SerializesDatesAsLocal, SoftDeletes;
@@ -51,21 +56,5 @@ class InviteCode extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withTimestamps();
-    }
-
-    /**
-     * Get the current usage count of this invite code.
-     */
-    public function getUsageCountAttribute(): int
-    {
-        return $this->users()->count();
-    }
-
-    /**
-     * Check if this invite code can still be used.
-     */
-    public function canBeUsed(): bool
-    {
-        return $this->users()->count() < $this->max_number_of_uses;
     }
 }

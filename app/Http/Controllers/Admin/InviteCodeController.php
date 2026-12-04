@@ -7,7 +7,6 @@ use App\Models\InviteCode;
 use App\Models\Season;
 use App\Models\User;
 use App\Services\PassRequests\AdminPassRequestService;
-use App\Services\SeasonCodes\SeasonCodeRedemptions;
 use BWH\Auth\OAuth\Invitations\ApplicationInvitationException;
 use BWH\Auth\OAuth\Invitations\ApplicationInvitationNotFound;
 use BWH\Auth\OAuth\Invitations\ApplicationInviteCodeInvalid;
@@ -21,10 +20,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Season invite codes. While they live here (the invite_codes table) this creates, edits,
- * archives and restores them. Once they live at the identity provider (docs/season-codes.md) new
- * codes are created and revoked there, with the season as the code's payload, and the codes from
- * the table are listed as legacy: they no longer admit anyone, but archiving them still works.
+ * Season invite codes, which live at the identity provider (docs/season-codes.md): they are
+ * created and revoked there, with the season as the code's payload. Codes left in this
+ * application's invite_codes table are listed as legacy: they admit nobody, and can only be
+ * archived. The seasons people were given through them still count.
  */
 class InviteCodeController extends Controller
 {
@@ -38,7 +37,6 @@ class InviteCodeController extends Controller
         return view('admin.invites', ['pageData' => [
             'inviteCodes' => $codes,
             'seasons' => $passRequests->seasons($request->user()),
-            'atProvider' => SeasonCodeRedemptions::atProvider(),
             'providerError' => $providerError,
         ]]);
     }
@@ -57,99 +55,10 @@ class InviteCodeController extends Controller
     }
 
     /**
-     * Store a new invite code: at the provider once season codes live there.
+     * Create a season code at the provider. Its text is shown this once: the provider keeps only
+     * its hash.
      */
     public function store(Request $request): JsonResponse
-    {
-        if (SeasonCodeRedemptions::atProvider()) {
-            return $this->storeAtProvider($request);
-        }
-
-        $validated = $request->validate([
-            'season_id' => ['required', 'exists:seasons,id'],
-            'invite_code' => ['required', 'string', 'max:255', 'unique:invite_codes'],
-            'max_number_of_uses' => ['required', 'integer', 'min:1'],
-        ]);
-
-        $inviteCode = InviteCode::create($validated);
-
-        return response()->json($inviteCode->load('season'), 201);
-    }
-
-    /**
-     * Update an existing invite code.
-     */
-    public function update(Request $request, int $id): JsonResponse
-    {
-        if (SeasonCodeRedemptions::atProvider()) {
-            return response()->json(['message' => 'Codes from before season codes moved to the identity provider can only be archived.'], 409);
-        }
-
-        $inviteCode = InviteCode::withTrashed()->findOrFail($id);
-
-        $validated = $request->validate([
-            'season_id' => ['sometimes', 'exists:seasons,id'],
-            'invite_code' => ['sometimes', 'string', 'max:255', 'unique:invite_codes,invite_code,'.$id],
-            'max_number_of_uses' => ['sometimes', 'integer', 'min:1'],
-        ]);
-
-        $inviteCode->update($validated);
-
-        return response()->json($inviteCode->load('season'));
-    }
-
-    /**
-     * Archive (soft delete) an invite code.
-     */
-    public function archive(int $id): JsonResponse
-    {
-        $inviteCode = InviteCode::findOrFail($id);
-        $inviteCode->delete();
-
-        return response()->json(['message' => 'Invite code archived successfully']);
-    }
-
-    /**
-     * Restore a soft-deleted invite code.
-     */
-    public function restore(int $id): JsonResponse
-    {
-        if (SeasonCodeRedemptions::atProvider()) {
-            return response()->json(['message' => 'Codes from before season codes moved to the identity provider can only be archived.'], 409);
-        }
-
-        $inviteCode = InviteCode::withTrashed()->findOrFail($id);
-        $inviteCode->restore();
-
-        return response()->json($inviteCode->load('season'));
-    }
-
-    /**
-     * Revoke one of the provider's season codes. Nobody can redeem it afterwards; people who
-     * already did keep its season.
-     */
-    public function revokeAtProvider(Request $request, int $id): JsonResponse
-    {
-        if (! SeasonCodeRedemptions::atProvider()) {
-            abort(404);
-        }
-        $actor = $this->actor($request->user());
-        if ($actor instanceof JsonResponse) {
-            return $actor;
-        }
-
-        try {
-            $code = app(ApplicationInviteCodes::class)->revokeCode($actor, $id);
-        } catch (ApplicationInvitationNotFound) {
-            abort(404);
-        } catch (ApplicationInvitationException $failed) {
-            return $this->unavailable($failed);
-        }
-
-        return response()->json($this->providerRow($code, $this->seasons(collect([$code]))));
-    }
-
-    private function storeAtProvider(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'season_id' => ['required', 'integer', Rule::exists('seasons', 'id')],
@@ -175,8 +84,41 @@ class InviteCodeController extends Controller
             return $this->unavailable($failed);
         }
 
-        // The code's text is shown this once: the provider keeps only its hash.
         return response()->json([...$this->providerRow($created->code, collect([$season->id => $season])), 'invite_code' => $created->plaintext], 201);
+    }
+
+    /**
+     * Archive (soft delete) a legacy code from the invite_codes table. It admits nobody either
+     * way; archiving only takes it off the list. People keep the season it gave them.
+     */
+    public function archive(int $id): JsonResponse
+    {
+        $inviteCode = InviteCode::findOrFail($id);
+        $inviteCode->delete();
+
+        return response()->json(['message' => 'Invite code archived successfully']);
+    }
+
+    /**
+     * Revoke one of the provider's season codes. Nobody can redeem it afterwards; people who
+     * already did keep its season.
+     */
+    public function revokeAtProvider(Request $request, int $id): JsonResponse
+    {
+        $actor = $this->actor($request->user());
+        if ($actor instanceof JsonResponse) {
+            return $actor;
+        }
+
+        try {
+            $code = app(ApplicationInviteCodes::class)->revokeCode($actor, $id);
+        } catch (ApplicationInvitationNotFound) {
+            abort(404);
+        } catch (ApplicationInvitationException $failed) {
+            return $this->unavailable($failed);
+        }
+
+        return response()->json($this->providerRow($code, $this->seasons(collect([$code]))));
     }
 
     /**
@@ -187,9 +129,6 @@ class InviteCodeController extends Controller
     private function rows(User $admin, bool $includeArchived): array
     {
         $local = $this->localCodes($includeArchived)->map(fn (InviteCode $code): array => [...$code->toArray(), 'source' => 'local'])->all();
-        if (! SeasonCodeRedemptions::atProvider()) {
-            return [$local, null];
-        }
 
         $actor = $this->actor($admin);
         if ($actor instanceof JsonResponse) {

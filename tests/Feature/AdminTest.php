@@ -9,6 +9,7 @@ use App\Models\PromoCodeRepository;
 use App\Models\Season;
 use App\Models\SeasonPassType;
 use App\Models\User;
+use BWH\Auth\Testing\FakeApplicationInviteCodes;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -158,8 +159,17 @@ class AdminTest extends TestCase
     // Admin Invite Codes Tests
     // ============================================================
 
+    /** Season codes live at the identity provider (docs/season-codes.md): a fake one, and the admin bound to it. */
+    private function providerCodes(): FakeApplicationInviteCodes
+    {
+        $this->admin->forceFill(['oauth_provider' => 'spgp', 'oauth_subject' => '42'])->save();
+
+        return FakeApplicationInviteCodes::swap($this->app);
+    }
+
     public function test_admin_can_list_invite_codes(): void
     {
+        $this->providerCodes()->createCode('42', 3, payload: ['season_id' => $this->season->id]);
         InviteCode::create([
             'invite_code' => 'LIST_TEST',
             'max_number_of_uses' => 5,
@@ -170,39 +180,24 @@ class AdminTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJsonIsArray();
-        $data = $response->json();
-        $this->assertNotEmpty($data);
+        // The provider's codes, then the legacy ones.
+        $this->assertSame(['provider', 'local'], array_column($response->json(), 'source'));
     }
 
     public function test_admin_can_create_invite_code(): void
     {
+        $codes = $this->providerCodes();
+
         $response = $this->actingAs($this->admin)->post('/api/admin/invites', [
             'season_id' => $this->season->id,
-            'invite_code' => 'NEW_CODE_123',
+            'invite_code' => 'NEWCODE123',
             'max_number_of_uses' => 10,
         ]);
 
-        $response->assertStatus(201);
-        $this->assertDatabaseHas('invite_codes', ['invite_code' => 'NEW_CODE_123']);
-    }
-
-    public function test_admin_can_update_invite_code(): void
-    {
-        $inviteCode = InviteCode::create([
-            'invite_code' => 'UPDATE_ME',
-            'max_number_of_uses' => 5,
-            'season_id' => $this->season->id,
-        ]);
-
-        $response = $this->actingAs($this->admin)->put("/api/admin/invites/{$inviteCode->id}", [
-            'max_number_of_uses' => 20,
-        ]);
-
-        $response->assertStatus(200);
-        $this->assertDatabaseHas('invite_codes', [
-            'id' => $inviteCode->id,
-            'max_number_of_uses' => 20,
-        ]);
+        // Created at the provider, never in the legacy table.
+        $response->assertStatus(201)->assertJsonPath('source', 'provider');
+        $this->assertSame(['season_id' => $this->season->id], $codes->codes('42')[0]->payload);
+        $this->assertDatabaseMissing('invite_codes', ['invite_code' => 'NEWCODE123']);
     }
 
     public function test_admin_can_archive_invite_code(): void
@@ -219,26 +214,9 @@ class AdminTest extends TestCase
         $this->assertSoftDeleted('invite_codes', ['id' => $inviteCode->id]);
     }
 
-    public function test_admin_can_restore_archived_invite_code(): void
-    {
-        $inviteCode = InviteCode::create([
-            'invite_code' => 'RESTORE_ME',
-            'max_number_of_uses' => 5,
-            'season_id' => $this->season->id,
-        ]);
-        $inviteCode->delete();
-
-        $response = $this->actingAs($this->admin)->post("/api/admin/invites/{$inviteCode->id}/restore");
-
-        $response->assertStatus(200);
-        $this->assertDatabaseHas('invite_codes', [
-            'id' => $inviteCode->id,
-            'deleted_at' => null,
-        ]);
-    }
-
     public function test_admin_invite_list_excludes_archived_by_default(): void
     {
+        $this->providerCodes();
         InviteCode::create([
             'invite_code' => 'ACTIVE_CODE',
             'max_number_of_uses' => 5,
@@ -262,6 +240,7 @@ class AdminTest extends TestCase
 
     public function test_admin_invite_list_includes_archived_when_requested(): void
     {
+        $this->providerCodes();
         $archived = InviteCode::create([
             'invite_code' => 'ARCHIVED_CODE_2',
             'max_number_of_uses' => 5,

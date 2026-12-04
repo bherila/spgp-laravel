@@ -93,9 +93,7 @@ Route::middleware(['web', 'auth', 'agreement'])->group(function () {
         // Invite codes
         Route::get('/invites/list', [InviteCodeController::class, 'list']);
         Route::post('/invites', [InviteCodeController::class, 'store']);
-        Route::put('/invites/{id}', [InviteCodeController::class, 'update']);
         Route::delete('/invites/{id}', [InviteCodeController::class, 'archive']);
-        Route::post('/invites/{id}/restore', [InviteCodeController::class, 'restore']);
         Route::post('/invites/provider/{id}/revoke', [InviteCodeController::class, 'revokeAtProvider'])->whereNumber('id');
 
         // Seasons

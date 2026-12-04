@@ -71,7 +71,9 @@ class EmbeddedSignInTest extends EmbeddedAuthTestCase
         $this->post('/login', ['email' => 'a@example.test', 'password' => 'x'])->assertStatus(405);
         $this->postJson('/api/passkeys/auth/options')->assertNotFound();
         $this->postJson('/api/auth/forgot-password', ['email' => 'a@example.test'])->assertNotFound();
-        $this->get('/register')->assertOk();
+        // Registration is a season invite code redeemed at the provider (docs/season-codes.md).
+        $this->get('/register')->assertRedirectContains('/auth/codes');
+        $this->post('/register', ['email' => 'a@example.test', 'password' => 'x'])->assertStatus(405);
     }
 
     public function test_the_import_moves_accounts_with_their_passkeys_and_binds_them(): void

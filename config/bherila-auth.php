@@ -41,7 +41,9 @@ return [
         'servers' => [],
     ],
 
-    // Accounts are admitted here, by invite code, never by a first sign-in.
+    // The provider admits people (a season invite code redeemed at /auth/codes, or an
+    // administrator in its directory); their first sign-in here creates the account
+    // (docs/season-codes.md).
     'oauth_login' => [
         'accounts' => EmbeddedProviderAccounts::class,
         'reuse_existing_session' => true,

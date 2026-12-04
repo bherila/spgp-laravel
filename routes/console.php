@@ -15,15 +15,7 @@ Schedule::command('bherila-auth:prune-audit-log')
     ->withoutOverlapping()
     ->runInBackground();
 
-// Under embedded sign-in, finish provider registration for any account whose identity was
-// not created at registration time (an outage or a timeout). Does nothing under local sign-in.
-Schedule::command('spgp:register-pending-identities')
-    ->everyFiveMinutes()
-    ->onOneServer()
-    ->withoutOverlapping();
-
-// Record the seasons people redeemed at the identity provider (docs/season-codes.md). Does
-// nothing while season codes live in this application.
+// Record the seasons people redeemed at the identity provider (docs/season-codes.md).
 Schedule::command('spgp:sync-season-code-redemptions')
     ->everyFiveMinutes()
     ->onOneServer()

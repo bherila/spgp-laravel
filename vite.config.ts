@@ -14,7 +14,6 @@ export default defineConfig({
                 'resources/js/home.tsx',
                 'resources/js/navbar.tsx',
                 'resources/js/dashboard.tsx',
-                'resources/js/auth/register.tsx',
                 'resources/js/admin-dashboard.tsx',
                 'resources/js/admin/invites.tsx',
                 'resources/js/admin/seasons/index.tsx',

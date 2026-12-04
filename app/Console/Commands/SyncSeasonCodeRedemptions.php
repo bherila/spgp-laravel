@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 /**
  * Reads the identity provider's invite-code redemptions onward from the last read and records
- * the seasons they give (docs/season-codes.md). Does nothing while season codes live here.
+ * the seasons they give (docs/season-codes.md).
  */
 class SyncSeasonCodeRedemptions extends Command
 {
@@ -18,12 +18,6 @@ class SyncSeasonCodeRedemptions extends Command
 
     public function handle(SeasonCodeRedemptions $redemptions): int
     {
-        if (! SeasonCodeRedemptions::atProvider()) {
-            $this->components->info('Season codes live in this application (SPGP_PROVIDER_INVITE_CODES is off).');
-
-            return self::SUCCESS;
-        }
-
         try {
             $read = $redemptions->syncFeed();
         } catch (ApplicationAdmissionsUnavailable $unavailable) {

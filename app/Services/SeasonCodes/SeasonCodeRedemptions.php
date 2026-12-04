@@ -30,12 +30,6 @@ final class SeasonCodeRedemptions
 
     public function __construct(private ApplicationAdmissionsClient $admissions) {}
 
-    /** Whether season codes live at the provider (config/season-codes.php). */
-    public static function atProvider(): bool
-    {
-        return (bool) config('season-codes.provider');
-    }
-
     /**
      * The season a code's payload names, if it is one here.
      *

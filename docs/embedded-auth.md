@@ -6,7 +6,7 @@ recovery. This application keeps only what is its own:
 
 | Here | At the provider (`/auth`) |
 |---|---|
-| `/register`: invite code and confidentiality agreement, or a redirect to `/auth/codes` once season codes live at the provider ([season codes](season-codes.md)); `/agreement` for people the provider admitted | Sign-in, emailed codes, passkeys, password reset |
+| `/register`: a redirect to the provider's `/auth/codes`; `/agreement`, the confidentiality agreement, accepted once before anything else; which seasons people have ([season codes](season-codes.md)) | Sign-in, emailed codes, passkeys, password reset; season invite codes (`/auth/codes`), which admit people |
 | `/login`: a redirect to the provider; `/oauth/callback`; `/logout` | Account settings (`/auth/settings`): password and passkeys |
 | This application's admin pages (seasons, invites, pass requests), gated by `is_admin` | People (`/auth/admin/users`, which `/admin/users` redirects to): adding people, granting them this application, addresses, passwords, disabling, and through delegated access, who administers this application |
 
@@ -22,17 +22,11 @@ recovery. This application keeps only what is its own:
 - **Admission is the provider's grant of this application.** Its authorize endpoint refuses
   anyone not granted it, so a granted identity's first sign-in creates the account here: first
   name and last word of the provider's name, plus the address (`App\Support\EmbeddedProviderAccounts`).
-  That's how someone an administrator adds in `/auth/admin/users` gets in. People who register
-  themselves arrive through **registration**:
-  - the account is committed here with a durable `registration_id`;
-  - the server creates the provider identity through the provider's application-owned
-    registration endpoint, passing the existing password hash, which also grants this
-    application;
-  - the returned subject is stored (`App\Services\Auth\ProviderRegistration`).
-
-  If the provider can't be reached, the account stays unbound, and
-  `spgp:register-pending-identities` retries it every five minutes. A retry repeats the identical
-  request, so it gets back the same subject.
+  That's how everyone gets in: someone who redeemed a season invite code at `/auth/codes`
+  ([season codes](season-codes.md)), or someone an administrator added in `/auth/admin/users`.
+  This application never collects or stores a password. New accounts get a random,
+  never-used password hash, the package's placeholder that keeps a local password guard from
+  ever matching the row.
 - The provider proves an address with the code it emails after a password sign-in. A sign-in it
   reports unverified is refused, so someone whose address is unproven signs in once with
   password plus code before using a passkey.
@@ -60,7 +54,9 @@ recovery. This application keeps only what is its own:
 | `AUTH_MANAGER_PROFILE` | `identity` |
 | `AUTH_MANAGER_REQUIRE_CODE_AFTER_PASSWORD` / `AUTH_MANAGER_ALLOW_CODE_ONLY_SIGN_IN` | `true` / `false` |
 | `AUTH_MANAGER_ALLOW_PASSWORD_RESET` | `true` |
-| `AUTH_MANAGER_APPLICATION_REGISTRATION`, `AUTH_MANAGER_DEFAULT_APPLICATION` | `spgp`, the registry key mapped to the client |
+| `AUTH_MANAGER_DEFAULT_APPLICATION` | `spgp`, the registry key mapped to the client |
+| `AUTH_MANAGER_APPLICATION_REGISTRATION` | Unset. This application no longer creates identities at the provider |
+| Season invite codes | See [season codes](season-codes.md) |
 
 ## Delegated access setup (once)
 
@@ -87,7 +83,7 @@ After caching config, the deploy script runs `spgp:check-auth-deployable`. It fa
 signing keys are missing or inside the application, because the deploy replaces `storage/` with
 the release's copy and keys there would be wiped. Then it runs this application's migrations and
 `auth-manager:migrate --force`. The scheduler (`schedule:run` every minute) must be installed,
-for registration retries and the provider's own scheduled jobs.
+for the season-code redemption feed and the provider's own scheduled jobs.
 
 ## History: the move from local accounts (2026-11-30)
 

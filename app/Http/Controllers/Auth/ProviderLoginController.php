@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Models\User;
 use App\Services\SeasonCodes\SeasonCodeRedemptions;
+use App\Support\IdentityProvider;
 use BWH\Auth\Http\Controllers\RelyingPartyLoginController;
 use BWH\Auth\OAuth\OAuthIdentity;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -29,17 +30,19 @@ class ProviderLoginController extends RelyingPartyLoginController
      */
     protected function afterSignIn(Request $request, Authenticatable $account, OAuthIdentity $identity): void
     {
-        if ($account instanceof User && SeasonCodeRedemptions::atProvider()) {
+        if ($account instanceof User) {
             app(SeasonCodeRedemptions::class)->syncFor($account);
         }
     }
 
-    /** Accounts are admitted by invite code, never by a first sign-in. */
+    /**
+     * Someone the provider signed in who has no account here and could not be given one. A first
+     * sign-in normally creates the account (App\Support\EmbeddedProviderAccounts), so this
+     * sends them to redeem a season invite code at the provider (docs/season-codes.md).
+     */
     protected function unknownIdentityResponse(Request $request, OAuthIdentity $identity): Response
     {
-        return redirect()->route('register')->withErrors([
-            'invite_code' => 'There is no account here for that sign-in yet. Register with your invite code first.',
-        ]);
+        return redirect()->away(IdentityProvider::codesUrl());
     }
 
     protected function afterSignOutUrl(Request $request): string

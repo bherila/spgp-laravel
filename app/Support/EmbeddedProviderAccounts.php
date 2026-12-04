@@ -15,9 +15,9 @@ use Illuminate\Support\Str;
  * subject, never by address (the package's rule).
  *
  * Admission is the provider's grant of this application: the provider's authorize endpoint
- * refuses anyone not granted it. So a first sign-in by a granted identity creates the account
- * (someone an administrator added in /auth/admin/users, say). Invite-code registration creates
- * the account first and binds it, so its first sign-in finds it.
+ * refuses anyone not granted it. So a first sign-in by a granted identity creates the account:
+ * someone who redeemed a season invite code at /auth/codes (docs/season-codes.md), or someone an
+ * administrator added in /auth/admin/users.
  */
 class EmbeddedProviderAccounts extends RelyingPartyAccounts
 {
