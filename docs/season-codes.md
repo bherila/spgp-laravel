@@ -7,14 +7,56 @@ the payload and decides who has which season.
 
 | | |
 |---|---|
-| A new person | `/register` sends them to `/auth/codes`. The provider emails them an invitation, which proves the address. Accepting it creates their identity and admits them. Their first sign-in here creates the account. |
-| Someone already here | Redeems on the dashboard, or at `/auth/codes` while signed in |
+| A new person | `/register` sends them to `/auth/codes`. The provider emails them an invitation, which proves the address. Accepting it creates their identity and admits them. Their first sign-in here creates the account ([step by step](#getting-in-with-a-season-code)). |
+| Someone already here | Redeems at `/auth/codes` while signed in, or in the dashboard's code box, which it shows only when it lists no seasons |
 | Uses | Counted by the provider, once per person |
-| Who has a season | `season_code_redemptions`, plus `invite_code_user` for the legacy codes below |
+| Who has a season | `season_code_redemptions`, plus `invite_code_user` for the legacy codes below, archived or not ([what that gives](#what-a-season-gives)) |
 | Administration | `/admin/invites`: create and revoke at the provider. A new code's text is shown once, because the provider keeps only its hash. |
 | Confidentiality agreement | Accepted once, at `/agreement`, before anything else (`EnsureAgreementAccepted`) |
 
 This application collects no passwords: the provider owns credentials ([embedded auth](embedded-auth.md)).
+
+## Getting in with a season code
+
+1. The person opens `/register`, usually from a link carrying the code (`/register?code=<code>`), or
+   the provider's `/auth/codes` directly. `/register` redirects to `/auth/codes`, with the code
+   filled in when the link carries one (`AuthController::showRegister`). Someone already signed in
+   here goes to `/dashboard` instead.
+2. At `/auth/codes` they enter the code and their email address. The provider emails an invitation
+   to that address. A code that is unknown, revoked, expired or used up gets one answer, "That code
+   is not valid".
+3. They open the invitation. Someone new has a six-digit code emailed to the same address and
+   enters it with their name and a password: that creates their identity at the provider, with the
+   address verified. Someone who already has an identity with that address signs in to it instead.
+   Accepting checks the code again, spends one use and grants them this application.
+4. They sign in at `/login`, which goes to the provider and back to `/oauth/callback`. The first
+   sign-in creates their account here (`App\Support\EmbeddedProviderAccounts`) and reads their
+   redemptions from the provider, which records the code's season
+   ([below](#how-redemptions-reach-this-application)).
+5. `/agreement` asks them, once, to accept the confidentiality agreement (`EnsureAgreementAccepted`
+   guards every other signed-in page and session API route). Then `/dashboard` lists the season.
+
+Someone the provider signs in who has no account here, and could not be given one, is sent to
+`/auth/codes` (`ProviderLoginController::unknownIdentityResponse`).
+
+Someone already here redeems another code either way:
+
+- at `/auth/codes`, signed in at the provider: the code is spent at once, and the season reaches
+  this application at their next sign-in or the next scheduled read;
+- in the dashboard's code box (`POST /api/dashboard/redeem-invite`, ten a minute), which the
+  dashboard shows only when it lists no seasons: the season is recorded at once. An account not
+  yet bound to the provider is asked to sign out and in again first.
+
+## What a season gives
+
+Season access is decided here, never at the provider. Everyone signed in sees, on the dashboard,
+every season that has started and not passed its final deadline, every season starting within
+three months, and every season they have a pass request in. A season code, or a legacy code, adds
+its season to that list whatever its dates (`DashboardController::buildSeasonData`).
+Administrators see every season.
+
+Only that list reads codes. The season's Q&A page, the request form's list of seasons and the pass
+request APIs don't.
 
 ## How redemptions reach this application
 

@@ -23,7 +23,8 @@ recovery. This application keeps only what is its own:
   anyone not granted it, so a granted identity's first sign-in creates the account here: first
   name and last word of the provider's name, plus the address (`App\Support\EmbeddedProviderAccounts`).
   That's how everyone gets in: someone who redeemed a season invite code at `/auth/codes`
-  ([season codes](season-codes.md)), or someone an administrator added in `/auth/admin/users`.
+  ([step by step](season-codes.md#getting-in-with-a-season-code)), or someone an administrator
+  added in `/auth/admin/users`.
   This application never collects or stores a password. New accounts get a random,
   never-used password hash, the package's placeholder that keeps a local password guard from
   ever matching the row.
