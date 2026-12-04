@@ -23,10 +23,11 @@ recovery. This application keeps only what is its own:
   anyone not granted it, so a granted identity's first sign-in creates the account here: first
   name and last word of the provider's name, plus the address (`App\Support\EmbeddedProviderAccounts`).
   That's how everyone gets in: someone who redeemed a season invite code at `/auth/codes`
-  ([season codes](season-codes.md)), or someone an administrator added in `/auth/admin/users`.
+  ([step by step](season-codes.md#getting-in-with-a-season-code)), or someone an administrator
+  added in `/auth/admin/users`.
   This application never collects or stores a password. New accounts get a random,
-  never-used password hash, the package's placeholder that keeps a local password guard from
-  ever matching the row.
+  never-used password hash (`EmbeddedProviderAccounts` sets `Hash::make(Str::random(64))`), so
+  a local password guard can never match the row.
 - The provider proves an address with the code it emails after a password sign-in. A sign-in it
   reports unverified is refused, so someone whose address is unproven signs in once with
   password plus code before using a passkey.

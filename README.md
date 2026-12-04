@@ -94,23 +94,37 @@ Or use multiple terminals:
 Add them in the identity provider's directory administration (`/auth/admin/users`, which `/admin/users`
 redirects to) and grant them this application. Their first sign-in here creates the account.
 
+### Application commands
+
+| Command | Purpose |
+|---|---|
+| `spgp:sync-season-code-redemptions` | Record the seasons people redeemed at the identity provider. Scheduled every five minutes ([docs/season-codes.md](docs/season-codes.md)). |
+| `spgp:move-invite-codes-to-provider --actor=<admin id> [--apply]` | One-time move of legacy codes still in use to the provider; a preview without `--apply` ([docs/season-codes.md](docs/season-codes.md)). |
+| `spgp:check-auth-deployable` | Fail when the provider's signing keys would not survive a deploy ([docs/embedded-auth.md](docs/embedded-auth.md#deploys)). |
+| `api:link-identity <user id> <subject>` | Link an account to a verified subject at the REST/MCP API's OAuth issuer ([docs/pass-request-api.md](docs/pass-request-api.md)). |
+
 ## Database Schema
 
 The system uses several core tables:
-- `users`: User accounts with `is_admin`, bound to the identity provider by `oauth_provider` and `oauth_subject`.
+- `users`: User accounts with `is_admin`, bound to the identity provider by `oauth_provider` and `oauth_subject`, with `agreement_accepted_at` for the confidentiality agreement.
 - `seasons`: Definitions for different ski seasons and their deadlines.
 - `season_pass_types`: Pricing and name definitions for passes within a season. Includes 6-tier pricing: (Group, Non-Group New, Non-Group Renewal) x (Early Spring, Late Spring/Summer).
 - `questions`: User questions for seasons, with optional admin answers.
 - `question_upvotes`: Tracks user upvotes on questions.
 - `pass_requests`: Individual requests for passes, tracking passholder details and status.
+- `promo_code_repository`: Imported promo codes per season and country.
 - `invite_codes`, `invite_code_user`: legacy season invite codes from before codes moved to the identity provider, and who redeemed them. They admit nobody now, but the seasons they gave still count.
 - `season_code_redemptions`: the seasons people redeemed through the identity provider's invite codes.
 - `email_logs`: History of emails sent to users.
+- `api_identity_links`: Accounts linked to the REST/MCP API's OAuth issuer.
+- `auth_manager_*`: The embedded identity provider's own tables: people, sessions, invite codes and their redemptions.
 - `auth_audit_log`: Package-owned audit log of authentication activity.
 
 ## Deployment
 
 ### Deployment Instructions
+
+Production deploys run from `.github/workflows/deploy.yml` on pushes to `main` ([.github/workflows/README.md](.github/workflows/README.md)). By hand, the steps are:
 
 1. **Upload Project Files**
    - Upload all project files to your server, excluding `node_modules/`, `vendor/`, and `.env`
@@ -133,8 +147,12 @@ The system uses several core tables:
 
 5. **Database Setup**
    ```bash
+   php artisan spgp:check-auth-deployable
    php artisan migrate --force
+   php artisan auth-manager:migrate --force --no-interaction
    ```
+
+   The identity provider's signing keys and settings must be in place first ([docs/embedded-auth.md](docs/embedded-auth.md)).
 
 6. **Set Permissions**
    ```bash
@@ -147,6 +165,8 @@ The system uses several core tables:
    php artisan route:cache
    php artisan view:cache
    ```
+
+8. **Scheduler**: run `php artisan schedule:run` every minute from cron. It reads season-code redemptions from the provider and runs the provider's own scheduled jobs.
 
 ## Initial Page Data
 

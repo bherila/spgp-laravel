@@ -12,7 +12,8 @@ Work efficiently: inspect sibling files first, parallelize independent reads/che
 
 - **Backend**: Laravel 13, PHP 8.5+ runtime target, MySQL in production, SQLite in-memory for tests.
 - **Frontend**: React 19 + TypeScript, Vite, Tailwind CSS v4, shadcn/Radix-style components.
-- **Auth**: `bherila/auth-laravel`; follow existing middleware/user conventions.
+- **Auth**: the identity provider `bherila/auth-manager` is embedded at `/auth`; this application is its relying party through `bherila/auth-laravel` ([docs/embedded-auth.md](docs/embedded-auth.md)). Accounts, passwords and passkeys live at the provider: never add local registration or password handling. Accounts bind by `(oauth_provider, oauth_subject)`, never by address.
+- **Season codes**: provider invite codes with a `{"season_id": N}` payload; `/register` only redirects to `/auth/codes`. The season a code gives is decided here, never at the provider: from `season_code_redemptions` and legacy `invite_code_user` rows, archived codes included ([docs/season-codes.md](docs/season-codes.md)).
 - **Integrations**: Sentry, CSP, Brevo/Symfony mailer, file/storage services where present.
 - **Package manager standard**: Composer for PHP, pnpm for JS. Do not use npm/npx in project scripts.
 - **CI**: PR CI should run changed-area checks. Push-to-main deploy remains in `deploy.yml`.

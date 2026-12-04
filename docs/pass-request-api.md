@@ -27,7 +27,7 @@ Read and write scopes are independent. Administrator scopes also require the lin
 
 ## Enable an environment
 
-The interfaces are disabled by default. The application code supports an external Auth Manager **resource** profile; it does not replace SPGP's browser login with SSO.
+The interfaces are disabled by default. They validate tokens from a separately configured Auth Manager **resource** profile. Browser sign-in goes through the identity provider embedded at `/auth` instead ([embedded auth](embedded-auth.md)), and its account binding on `users` is not an API identity link.
 
 Configure these environment values using the deployment's secret store:
 
