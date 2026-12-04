@@ -1,33 +1,35 @@
 # SPGP (Season Pass Group Purchase) Copilot Instructions
 
-- **Architecture**: Laravel 13 API + Blade shell + React 19/TypeScript via Vite. Blade routes in `routes/web.php` return minimal views that mount React roots with `data-*` props for hydration (e.g., `data-user-name`, `data-is-admin`).
+- **Architecture**: Laravel 13 API + Blade shell + React 19/TypeScript via Vite. Blade routes in `routes/web.php` return minimal views that mount React roots with `data-*` props (e.g., `data-user-name`, `data-is-admin`) and first-render data in `<x-page-data>`, read with `readPageData<T>()` from `@/lib/pageData`.
 - **Core Models**:
-  - `User`: Standard user with `is_admin` boolean. Linked to invite codes via `invite_code_user` pivot table (many-to-many).
+  - `User`: Account with `is_admin`, bound to the identity provider embedded at `/auth` by `oauth_provider` + `oauth_subject`. Accounts and passwords live at the provider (`docs/embedded-auth.md`). `agreement_accepted_at` records the confidentiality agreement.
   - `Season`: Represents a ski season (e.g., 2025-26) with deadlines (`start_date`, `early_spring_deadline`, `final_deadline`).
-  - `SeasonPassType`: Pricing tiers for a season (Adult, Young Adult, etc.) with `regular_price`, `group_early_price`, and `group_price`.
+  - `SeasonPassType`: Pricing tiers for a season (Adult, Young Adult, etc.) with early and regular prices for regular, renewal and group purchases (`regular_early_price` … `group_regular_price`).
   - `PassRequest`: A user's request for a pass. Tracks passholder details (name, DOB, email) and status (promo code, redemption date).
-  - `InviteCode`: Required for public registration, tracks usage limits. Linked to users via `invite_code_user` pivot table.
+  - `InviteCode`: Legacy season invite codes from before codes moved to the identity provider; redeemers are in the `invite_code_user` pivot. They admit nobody now, but the seasons they gave still count, archived or not.
+  - `SeasonCodeRedemption`: Who redeemed which of the provider's season codes (`{"season_id": N}` payloads), and the season it gives (`docs/season-codes.md`).
+  - `PromoCodeRepository`: Imported promo codes per season and country.
+  - `ApiIdentityLink`: Links an account to a subject at the REST/MCP API's OAuth issuer (`docs/pass-request-api.md`).
   - `Question`: Q&A for seasons. Supports Markdown content/answer and many-to-many with `Season`.
   - `QuestionUpvote`: Tracks user upvotes on questions.
   - `EmailLog`: Audit trail of all system emails.
-  - `UserLogin`: Audit trail of login attempts.
 - **Frontend Patterns**:
   - React entrypoints are in `resources/js/`.
   - Components use `shadcn/ui` + Radix primitives + Tailwind CSS v4.
   - Path alias `@` points to `resources/js/`.
-  - Data fetching for React components should typically happen via `fetch` to relative URLs (e.g., `/dashboard/pass-requests`).
+  - AJAX goes through `apiRequest<T>()` from `@/lib/apiClient`, which sends the CSRF token on mutations.
 - **Error Tracking (Sentry)**:
   - PHP: `sentry/sentry-laravel` package, configured via `config/sentry.php`. Active only when `SENTRY_DSN` env var is set.
   - JS: `@sentry/browser` package, entrypoint at `resources/js/sentry.ts`. The layout blade (`resources/views/layouts/app.blade.php`) conditionally injects `window.SENTRY_DSN` and loads the Sentry JS bundle only when `SENTRY_DSN` is set.
   - Set `SENTRY_DSN=` (blank) to disable Sentry in local/testing environments.
 - **Authorization**:
-  - `auth` middleware for general access.
+  - `auth` plus `agreement` (the confidentiality agreement, `EnsureAgreementAccepted`) for signed-in pages and session API routes.
   - `can:admin` gate for administrative routes/actions.
-  - Public registration requires a valid `invite_code`.
+  - This application collects no passwords. People join by redeeming a season invite code (a provider invite code with a `{"season_id": N}` payload) at the provider's `/auth/codes`; `/register` only redirects there. Which seasons someone sees is decided here, from `season_code_redemptions` and `invite_code_user` (`docs/season-codes.md`).
 - **Key Routes**:
   - `/dashboard`: Main user view with active seasons and their requests.
   - `/request/{season_id}`: Multi-step form for submitting a new pass request.
-  - `/admin/*`: Admin management for seasons, users, invites, and logs.
+  - `/admin/*`: Admin management for seasons, invites, promo codes and the email log. `/admin/users` redirects to the provider's directory (`/auth/admin/users`).
 - **Testing Safety**: 
   - Tests ALWAYS use SQLite in-memory database (`:memory:`).
   - `Tests\SafeTestCase` enforces this safety at runtime.
@@ -48,13 +50,13 @@
     - `THREE_DAYS_MS` → constant for urgent-deadline detection (< 3 days remaining).
   - Countdown timers: use `useState(() => new Date())` + `useEffect` with `setInterval(..., 60_000)` and return the cleanup `() => clearInterval(id)`.
 - **Clipboard API**: `navigator.clipboard` is only available in secure contexts. Always guard with `if (navigator.clipboard) { ... }`.
-- **Promo Code Auto-Assign**: `PromoCodeRepositoryController::autoAssign()` assigns codes oldest-request-first per country. Null-country requests are treated as USA. After auto-assign, the frontend auto-selects newly assigned rows using a before/after snapshot of `assign_code_date`.
+- **Promo Code Auto-Assign**: `PromoCodeRepositoryController::autoAssign()` calls `AdminPassRequestService::autoAssign()`, which assigns codes oldest-request-first per country. Null-country requests are treated as USA. After auto-assign, the frontend auto-selects newly assigned rows using a before/after snapshot of `assign_code_date`.
 - **CI / GitHub Actions**:
-  - Canonical action versions: `actions/checkout@v5`, `actions/cache@v4`, `shivammathur/setup-php@v2`, `pnpm/action-setup@v5`. Use these everywhere — do not mix versions across jobs in the same file.
+  - Canonical action versions: `actions/checkout@v7`, `actions/cache@v6`, `actions/setup-node@v7`, `shivammathur/setup-php@v2`, `pnpm/action-setup@v6`. Use these everywhere — do not mix versions across jobs in the same file.
   - Always add new PHP dev packages via `composer require --dev <package>` so `composer.lock` stays in sync. Never edit `composer.json` directly and skip `composer update`.
   - Parallel install pattern: launch both installs with `&`, capture PIDs, `wait` each individually, then assert both exit codes — bare `wait` masks background-process failures.
   - `shivammathur/setup-php` should always include `coverage: none` in CI (skips Xdebug setup, ~15 s faster). Only omit when coverage reporting is needed.
-  - PHPUnit runs via `vendor/bin/paratest --processes=auto` (parallel). The Vite build must complete before PHPUnit runs (tests assert the manifest exists).
+  - PHPUnit runs via `vendor/bin/paratest --processes=auto` (parallel). CI builds Vite assets first, but PHPUnit doesn't need them: `Tests\SafeTestCase` calls `withoutVite()`.
 - **Other Conventions**:
   - Use `import type` for TypeScript interfaces to prevent runtime SyntaxErrors in development.
   - Keep logic in Controllers or Services; minimize logic in Blade views.
