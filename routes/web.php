@@ -9,7 +9,6 @@ use App\Http\Controllers\Auth\ProviderLoginController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PassRequestController;
-use App\Providers\AppServiceProvider;
 use App\Support\IdentityProvider;
 use Illuminate\Support\Facades\Route;
 
@@ -22,15 +21,9 @@ Route::get('/', function () {
     return redirect('/login');
 });
 
-// Registration stays here while season codes do: the invite code and the agreement are this
-// application's admission rules. It also creates the person's identity at the provider
-// (App\Services\Auth\ProviderRegistration). Once season codes live at the provider it sends
-// people to the provider's code page instead (docs/season-codes.md).
-Route::middleware('guest')->group(function () {
-    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])
-        ->middleware('throttle:'.AppServiceProvider::REGISTER_LIMITER);
-});
+// Registration is a season invite code redeemed at the identity provider's /auth/codes, which
+// admits the person; this only sends people there (docs/season-codes.md).
+Route::get('/register', [AuthController::class, 'showRegister'])->middleware('guest')->name('register');
 
 // Sign-in goes through the identity provider embedded at /auth, which checks passwords, emailed
 // codes and passkeys and owns recovery (docs/embedded-auth.md).

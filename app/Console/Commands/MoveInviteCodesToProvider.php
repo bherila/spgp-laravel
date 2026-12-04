@@ -10,7 +10,8 @@ use Illuminate\Console\Command;
 
 /**
  * Moves the season invite codes still in use from the invite_codes table to the identity
- * provider, once, when season codes move there (docs/season-codes.md). Each moves with the same
+ * provider, once, at the deploy that made provider codes the only kind (docs/season-codes.md,
+ * "At the next deploy"). Until then those codes admit nobody. Each moves with the same
  * text, the uses it has left and its season as the payload, and is archived here. A preview
  * unless --apply. Codes that cannot move (no season, used up, or text the provider does not
  * accept) are listed and left alone; the people who already redeemed any code keep its season.

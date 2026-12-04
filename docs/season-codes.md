@@ -1,18 +1,20 @@
 # Season invite codes
 
-A season invite code admits someone to this application and gives them one season. Codes start
-out in this application's `invite_codes` table. Once `SPGP_PROVIDER_INVITE_CODES` is on, they live
-at the identity provider embedded at `/auth` instead, as its invite codes with the season as the
-code's payload (`{"season_id": 12}`).
+A season invite code admits someone to this application and gives them one season. Codes live at
+the identity provider embedded at `/auth`, as its invite codes with the season as the code's
+payload (`{"season_id": 12}`). The provider never knows what a season is: this application reads
+the payload and decides who has which season.
 
-| | In this application (off) | At the provider (on) |
-|---|---|---|
-| A new person | `/register`: details, password, code, agreement | `/register` sends them to `/auth/codes`. The provider emails them an invitation, which proves the address. Accepting it creates their identity and admits them. Their first sign-in here creates the account. |
-| Someone already here | Redeems on the dashboard | Redeems on the dashboard, or at `/auth/codes` while signed in |
-| Uses | Counted here, under the code's row lock | Counted by the provider, once per person |
-| Who has a season | `invite_code_user` | `invite_code_user` for codes from the table, plus `season_code_redemptions` |
-| Administration | `/admin/invites`: create, edit, archive, restore | `/admin/invites`: create and revoke at the provider. A new code's text is shown once, because the provider keeps only its hash. Codes from the table are listed as legacy and can only be archived. |
-| Confidentiality agreement | Accepted at registration | Accepted once, at `/agreement`, before anything else (`EnsureAgreementAccepted`) |
+| | |
+|---|---|
+| A new person | `/register` sends them to `/auth/codes`. The provider emails them an invitation, which proves the address. Accepting it creates their identity and admits them. Their first sign-in here creates the account. |
+| Someone already here | Redeems on the dashboard, or at `/auth/codes` while signed in |
+| Uses | Counted by the provider, once per person |
+| Who has a season | `season_code_redemptions`, plus `invite_code_user` for the legacy codes below |
+| Administration | `/admin/invites`: create and revoke at the provider. A new code's text is shown once, because the provider keeps only its hash. |
+| Confidentiality agreement | Accepted once, at `/agreement`, before anything else (`EnsureAgreementAccepted`) |
+
+This application collects no passwords: the provider owns credentials ([embedded auth](embedded-auth.md)).
 
 ## How redemptions reach this application
 
@@ -29,31 +31,46 @@ from three places, each idempotent:
 A provider outage never stops a sign-in. The next scheduled read catches up. A redemption whose
 payload names no season here is ignored.
 
-## Switching to the provider (once)
+## Legacy codes
 
-This needs auth-manager and auth-laravel versions with application invite codes, redemptions and
-application administration.
+Codes used to live in this application's `invite_codes` table, with redemptions in
+`invite_code_user`. None of them admits anyone now. The people who redeemed one keep its season,
+whether or not the code is archived. `/admin/invites` lists them as legacy, and they can only be
+archived, which takes them off the list. `spgp:move-invite-codes-to-provider` moves the ones
+still in use to the provider, once (below).
 
-1. Deploy with `SPGP_PROVIDER_INVITE_CODES` off. The migrations add
-   `users.agreement_accepted_at` (filled in for everyone already here) and
-   `season_code_redemptions`.
-2. Generate an RS256 key pair for application invitations, separate from the delegated access keys.
+## At the next deploy (once)
+
+The release that made provider codes the only mode removed local registration and the
+`SPGP_PROVIDER_INVITE_CODES` switch. It needs auth-manager and auth-laravel versions with
+application invite codes, redemptions and application administration.
+
+1. **Before deploying**, on the release still running, finish any account registered here whose
+   provider identity was never created: `php artisan spgp:register-pending-identities`, until it
+   reports none waiting. The command goes away with this release. Any account still unbound
+   afterwards is linked once the person has an identity at the provider:
+   `php artisan oauth:bind-subject <user id> <subject>`, after confirming out of band that they
+   are the same person.
+2. Deploy. The migrations add `users.agreement_accepted_at` (filled in for everyone already here)
+   and `season_code_redemptions`, if an earlier release has not already.
+3. Generate an RS256 key pair for application invitations, separate from the delegated access keys.
    Keep the private key outside the application, mode 600.
-3. Provider settings, in the same `.env` (auth-manager's `docs/application-invitations.md`, Enabling):
+4. Provider settings, in the same `.env` (auth-manager's `docs/application-invitations.md`, Enabling):
    - `AUTH_MANAGER_APPLICATION_INVITATION_KEYS=spgp|spgp-inv-<yyyy-mm>|<public key path>`;
    - `AUTH_MANAGER_APPLICATION_INVITATIONS=spgp` and `AUTH_MANAGER_APPLICATION_ADMINISTRATION=spgp`;
+   - unset `AUTH_MANAGER_APPLICATION_REGISTRATION`: this application no longer creates identities;
    - then `php artisan auth-manager:application-invitations spgp --allow-client-credentials`.
-4. Application settings: `BHERILA_AUTH_INVITATION_KEY_ID=spgp-inv-<yyyy-mm>` and
-   `BHERILA_AUTH_INVITATION_PRIVATE_KEY_PATH=<private key path>`.
-5. Turn on the provider's access list for spgp with sign-up closed. Registration now happens
+5. Application settings: `BHERILA_AUTH_INVITATION_KEY_ID=spgp-inv-<yyyy-mm>` and
+   `BHERILA_AUTH_INVITATION_PRIVATE_KEY_PATH=<private key path>`. Remove
+   `SPGP_PROVIDER_INVITE_CODES`, which nothing reads now, and rebuild the configuration cache.
+6. Turn on the provider's access list for spgp with sign-up closed. Registration now happens
    through codes:
    `php artisan auth-manager:access-lists import spgp`, then the same with `--apply --close-sign-up`.
-6. Preview the move, then move the codes still in use:
+7. Preview the move, then move the codes still in use:
    `php artisan spgp:move-invite-codes-to-provider --actor=<administrator id>`, then the same with
-   `--apply`. Each code moves with the same text, the uses it has left and its season. Codes the
-   provider can't take are listed and left in place: create a new code for those seasons. The
-   provider accepts 6 to 32 letters and digits, and ignores dashes and spaces.
-7. Set `SPGP_PROVIDER_INVITE_CODES=true` and rebuild the configuration cache.
+   `--apply`. Each code moves with the same text, the uses it has left and its season, and is
+   archived here. Codes the provider can't take are listed and left in place: create a new code
+   for those seasons. The provider accepts 6 to 32 letters and digits, and ignores dashes and
+   spaces. People keep every season they were given either way.
 
-To go back, turn `SPGP_PROVIDER_INVITE_CODES` off. Codes moved to the provider stay archived here,
-so restore the ones still wanted. People keep every season they were given either way.
+There is no switch back. Going back means reverting the release.

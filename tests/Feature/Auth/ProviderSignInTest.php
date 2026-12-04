@@ -141,7 +141,10 @@ class ProviderSignInTest extends TestCase
 
         $this->assertAuthenticated();
         $this->assertNull(session('oauth.login.state'));
-        Http::assertSentCount(2);
+        // The token, the person, and their season code redemptions.
+        Http::assertSentCount(3);
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/api/reconciliation/code-redemptions')
+            && str_contains($request->url(), 'subject=synthetic-launch'));
     }
 
     public function test_an_already_signed_in_entry_opens_dashboard_without_another_flow(): void
@@ -311,6 +314,10 @@ class ProviderSignInTest extends TestCase
             }
             if (str_ends_with($request->url(), '/api/oauth/user')) {
                 return Http::response(['sub' => $subject, 'name' => $name, 'email' => $email, 'email_verified' => $emailVerified], 200);
+            }
+            // Sign-in reads the person's season code redemptions (docs/season-codes.md).
+            if (str_contains($request->url(), '/api/reconciliation/code-redemptions')) {
+                return Http::response(['contract_version' => 1, 'application' => 'spgp', 'redemptions' => [], 'next_after' => null], 200);
             }
 
             return Http::response([], 404);

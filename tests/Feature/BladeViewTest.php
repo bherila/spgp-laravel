@@ -45,9 +45,9 @@ class BladeViewTest extends ViteTestCase
     // Guest / Auth views
     // ============================================================
 
-    public function test_register_view_loads(): void
+    public function test_register_sends_people_to_the_providers_code_page(): void
     {
-        $this->get('/register')->assertStatus(200);
+        $this->get('/register')->assertRedirectContains('/auth/codes');
     }
 
     // ============================================================

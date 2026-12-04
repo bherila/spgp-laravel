@@ -27,7 +27,6 @@ class SeasonCodesTest extends TestCase
         parent::setUp();
         $this->withoutMiddleware(ValidateCsrfToken::class);
         config([
-            'season-codes.provider' => true,
             'bherila-auth.oauth_client.provider' => 'spgp',
             'bherila-auth.oauth_client.base_url' => 'https://app.example.test/auth',
             'bherila-auth.oauth_client.client_id' => 'spgp-client',
@@ -215,9 +214,12 @@ class SeasonCodesTest extends TestCase
         $list = $this->actingAs($admin)->getJson('/api/admin/invites/list')->assertOk()->json();
         $this->assertSame([['local', $legacy->id]], array_map(fn (array $row): array => [$row['source'], $row['id']], $list));
 
-        $this->actingAs($admin)->putJson("/api/admin/invites/{$legacy->id}", ['max_number_of_uses' => 9])->assertStatus(409);
+        // Neither edited nor restored: there is no route for either.
+        $this->actingAs($admin)->putJson("/api/admin/invites/{$legacy->id}", ['max_number_of_uses' => 9])->assertStatus(405);
         $this->actingAs($admin)->deleteJson("/api/admin/invites/{$legacy->id}")->assertOk();
-        $this->actingAs($admin)->postJson("/api/admin/invites/{$legacy->id}/restore")->assertStatus(409);
+        $this->assertSoftDeleted($legacy);
+        $this->actingAs($admin)->postJson("/api/admin/invites/{$legacy->id}/restore")->assertNotFound();
+        $this->assertSoftDeleted($legacy);
     }
 
     public function test_an_administrator_revokes_a_provider_code(): void
@@ -245,8 +247,37 @@ class SeasonCodesTest extends TestCase
     public function test_registration_sends_people_to_the_providers_code_page(): void
     {
         $this->get('/register?code=SPRING2027')->assertRedirect('https://app.example.test/auth/codes?code=SPRING2027');
-        $this->post('/register', ['invite_code' => 'SPRING2027'])->assertRedirect('https://app.example.test/auth/codes?code=SPRING2027');
+        $this->post('/register', ['invite_code' => 'SPRING2027'])->assertStatus(405);
         $this->assertSame(0, User::query()->count());
+    }
+
+    public function test_a_legacy_code_is_not_redeemed_here(): void
+    {
+        $user = tap($this->person())->save();
+        $legacy = InviteCode::create(['season_id' => $this->laterSeason()->id, 'invite_code' => 'OLDCODE1', 'max_number_of_uses' => 3]);
+
+        // The dashboard asks the provider, which has never heard of it.
+        $this->actingAs($user)->postJson('/api/dashboard/redeem-invite', ['invite_code' => 'OLDCODE1'])
+            ->assertStatus(422)->assertJsonPath('message', 'Invalid invite code.');
+
+        $this->assertSame(0, $legacy->users()->count());
+        $this->assertSame(0, SeasonCodeRedemption::query()->count());
+    }
+
+    public function test_people_keep_the_seasons_legacy_codes_gave_them_after_the_codes_are_archived(): void
+    {
+        $user = tap($this->person())->save();
+        $season = $this->laterSeason();
+        $legacy = InviteCode::create(['season_id' => $season->id, 'invite_code' => 'OLDCODE1', 'max_number_of_uses' => 3]);
+        $legacy->users()->attach($user->id);
+
+        $this->actingAs($user)->getJson('/dashboard')->assertOk()->assertJsonFragment(['id' => $season->id]);
+
+        // Moving it to the provider archives it, as an administrator can.
+        $legacy->delete();
+
+        $this->actingAs($user)->getJson('/dashboard')->assertOk()->assertJsonFragment(['id' => $season->id]);
+        $this->actingAs(tap($this->person('43'))->save())->getJson('/dashboard')->assertOk()->assertJsonMissing(['id' => $season->id]);
     }
 
     public function test_moving_legacy_codes_previews_then_moves_what_can_move(): void

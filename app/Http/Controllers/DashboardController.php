@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\InviteCode;
 use App\Models\PassRequest;
 use App\Models\PromoCodeRepository;
 use App\Models\Season;
-use App\Models\User;
 use App\Services\Questions\QuestionQuery;
 use App\Services\SeasonCodes\SeasonCodeRedemptions;
 use BWH\Auth\OAuth\Invitations\ApplicationInvitationException;
@@ -16,7 +14,6 @@ use BWH\Auth\OAuth\Invitations\ApplicationInviteCodes;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class DashboardController extends Controller
@@ -154,9 +151,10 @@ class DashboardController extends Controller
                     ->orWhereHas('passRequests', function ($q) use ($user) {
                         $q->where('user_id', $user->id);
                     })
-                // OR if the user has an invite code for this season
+                // OR a legacy code from the invite_codes table they redeemed, archived or not:
+                // moving codes to the provider archives them, and people keep their seasons
                     ->orWhereHas('inviteCodes', function ($q) use ($user) {
-                        $q->whereHas('users', function ($uq) use ($user) {
+                        $q->withTrashed()->whereHas('users', function ($uq) use ($user) {
                             $uq->where('users.id', $user->id);
                         });
                     })
@@ -173,64 +171,17 @@ class DashboardController extends Controller
     }
 
     /**
-     * Redeem an invite code to gain access to a season: at the identity provider once season
-     * codes live there (docs/season-codes.md), otherwise from the invite_codes table.
+     * Redeem a season invite code at the identity provider (docs/season-codes.md), and record the
+     * season it gives.
      */
     public function redeemInviteCode(Request $request, SeasonCodeRedemptions $redemptions): JsonResponse
     {
         $validated = $request->validate([
             'invite_code' => ['required', 'string', 'max:64'],
         ]);
-
-        if (SeasonCodeRedemptions::atProvider()) {
-            return $this->redeemAtProvider($request->user(), $validated['invite_code'], $redemptions);
-        }
-
-        $inviteCode = InviteCode::where('invite_code', $validated['invite_code'])->first();
-
-        if (! $inviteCode) {
-            return response()->json(['message' => 'Invalid invite code.'], 422);
-        }
-
-        if ($inviteCode->trashed()) {
-            return response()->json(['message' => 'This invite code is no longer active.'], 422);
-        }
-
         $user = $request->user();
+        $code = $validated['invite_code'];
 
-        // Check if user already has access via this invite code or other invite codes for the same season
-        $alreadyHasAccess = $user->inviteCodes()
-            ->where('season_id', $inviteCode->season_id)
-            ->exists();
-
-        if ($alreadyHasAccess) {
-            return response()->json(['message' => 'You already have access to this season.'], 422);
-        }
-
-        // Counting and attaching under the code's row lock: two people redeeming its last use at
-        // once would otherwise both see it available.
-        $attached = DB::transaction(function () use ($inviteCode, $user): bool {
-            $locked = InviteCode::query()->lockForUpdate()->find($inviteCode->id);
-            if ($locked === null || ! $locked->canBeUsed()) {
-                return false;
-            }
-            $user->inviteCodes()->syncWithoutDetaching([$locked->id]);
-
-            return true;
-        });
-
-        if (! $attached) {
-            return response()->json(['message' => 'This invite code has reached its maximum number of uses.'], 422);
-        }
-
-        return response()->json([
-            'message' => 'Invite code redeemed successfully! You now have access to '.$inviteCode->season->display_name,
-            'season' => $inviteCode->season,
-        ]);
-    }
-
-    private function redeemAtProvider(User $user, string $code, SeasonCodeRedemptions $redemptions): JsonResponse
-    {
         if (! is_string($user->oauth_subject) || $user->oauth_subject === '') {
             return response()->json(['message' => 'Sign out and sign in again, then redeem your code.'], 409);
         }

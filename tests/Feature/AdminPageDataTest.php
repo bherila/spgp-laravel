@@ -6,6 +6,7 @@ use App\Models\EmailLog;
 use App\Models\InviteCode;
 use App\Models\Season;
 use App\Models\User;
+use BWH\Auth\Testing\FakeApplicationInviteCodes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -16,7 +17,8 @@ class AdminPageDataTest extends TestCase
 
     public function test_invite_and_season_pages_embed_default_lists_and_leave_archived_records_out(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->admin()->create(['oauth_provider' => 'spgp', 'oauth_subject' => '42']);
+        FakeApplicationInviteCodes::swap($this->app);
         $season = Season::factory()->create();
         $archivedSeason = Season::factory()->create();
         $archivedSeason->delete();

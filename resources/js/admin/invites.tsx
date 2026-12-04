@@ -1,6 +1,6 @@
 import '../bootstrap';
 
-import { Archive, Pencil, Plus, RotateCcw } from 'lucide-react';
+import { Archive, Plus } from 'lucide-react';
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -45,6 +45,7 @@ interface Season {
 interface InviteCode {
   id: number;
   // 'provider': a code at the identity provider, whose text is shown only when it is created.
+  // 'local': a legacy code from before codes moved there; it admits nobody and can only be archived.
   source: 'local' | 'provider';
   season_id: number | null;
   season?: Season | null;
@@ -62,8 +63,6 @@ interface InviteCode {
 interface AdminInvitesData {
   inviteCodes: InviteCode[];
   seasons: Season[];
-  // Season codes live at the identity provider (docs/season-codes.md).
-  atProvider: boolean;
   providerError: string | null;
 }
 
@@ -80,14 +79,8 @@ function statusBadge(code: InviteCode) {
         return <Badge variant="default">Active</Badge>;
     }
   }
-  if (code.deleted_at) {
-    return <Badge variant="secondary">Archived</Badge>;
-  }
-  return code.usage_count >= code.max_number_of_uses ? (
-    <Badge variant="destructive">Exhausted</Badge>
-  ) : (
-    <Badge variant="default">Active</Badge>
-  );
+  // A legacy code admits nobody, so it is never active.
+  return <Badge variant="secondary">{code.deleted_at ? 'Archived' : 'Inactive'}</Badge>;
 }
 
 interface AdminInvitesProps {
@@ -98,7 +91,6 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
   
   const [inviteCodes, setInviteCodes] = useState<InviteCode[]>(initialData.inviteCodes);
   const seasons = initialData.seasons;
-  const atProvider = initialData.atProvider;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialData.providerError);
   // The text of a code just created at the provider: shown once, then never again.
@@ -107,7 +99,6 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
   
   // Modal states
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
   const [archiveModalOpen, setArchiveModalOpen] = useState(false);
   const [selectedCode, setSelectedCode] = useState<InviteCode | null>(null);
   
@@ -148,51 +139,17 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
         method: 'POST',
         json: {
           season_id: parseInt(formSeasonId, 10),
-          invite_code: atProvider && formInviteCode.trim() === '' ? null : formInviteCode,
+          invite_code: formInviteCode.trim() === '' ? null : formInviteCode,
           max_number_of_uses: parseInt(formMaxUses, 10),
         },
         errorMessage: 'Failed to create invite code',
       });
 
       setCreateModalOpen(false);
-      if (created.source === 'provider') {
-        setCreatedCode(created.invite_code);
-      }
+      setCreatedCode(created.invite_code);
       setFormSeasonId('');
       setFormInviteCode('');
       setFormMaxUses('1');
-      void fetchInviteCodes();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
-      setFormSubmitting(false);
-    }
-  };
-
-  const handleEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedCode) return;
-    if (!formSeasonId) {
-      setFormError('Please select a season.');
-      return;
-    }
-    
-    setFormSubmitting(true);
-    setFormError(null);
-    
-    try {
-      await apiRequest<void>(`/api/admin/invites/${selectedCode.id}`, {
-        method: 'PUT',
-        json: {
-          season_id: parseInt(formSeasonId, 10),
-          invite_code: formInviteCode,
-          max_number_of_uses: parseInt(formMaxUses, 10),
-        },
-        errorMessage: 'Failed to update invite code',
-      });
-
-      setEditModalOpen(false);
-      setSelectedCode(null);
       void fetchInviteCodes();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'An error occurred');
@@ -230,28 +187,6 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
     }
   };
 
-  const handleRestore = async (code: InviteCode) => {
-    try {
-      await apiRequest<void>(`/api/admin/invites/${code.id}/restore`, {
-        method: 'POST',
-        errorMessage: 'Failed to restore invite code',
-      });
-
-      void fetchInviteCodes();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-    }
-  };
-
-  const openEditModal = (code: InviteCode) => {
-    setSelectedCode(code);
-    setFormSeasonId(code.season_id?.toString() ?? '');
-    setFormInviteCode(code.invite_code);
-    setFormMaxUses(code.max_number_of_uses.toString());
-    setFormError(null);
-    setEditModalOpen(true);
-  };
-
   const openArchiveModal = (code: InviteCode) => {
     setSelectedCode(code);
     setFormError(null);
@@ -272,8 +207,8 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
         <div>
           <MainTitle>Season Invite Codes</MainTitle>
           <p className="text-muted-foreground mt-2">
-            Manage invite codes that grant access to specific seasons.
-            {atProvider && ' New codes are kept by the identity provider, which admits whoever redeems one.'}
+            Invite codes grant access to specific seasons. They are kept by the identity provider, which
+            admits whoever redeems one.
           </p>
         </div>
         <Button onClick={openCreateModal}>
@@ -294,7 +229,7 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
           className="h-4 w-4 rounded border-gray-300"
         />
         <label htmlFor="includeArchived" className="text-sm">
-          {atProvider ? 'Show archived and revoked codes' : 'Show archived codes'}
+          Show archived and revoked codes
         </label>
       </div>
 
@@ -335,7 +270,7 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
                     </TableCell>
                     <TableCell className="font-mono">
                       {code.invite_code}
-                      {atProvider && code.source === 'local' && (
+                      {code.source === 'local' && (
                         <Badge variant="outline" className="ml-2 font-sans">Legacy</Badge>
                       )}
                     </TableCell>
@@ -347,43 +282,15 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
-                        {code.source === 'provider' || atProvider ? (
-                          !code.deleted_at && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              title={code.source === 'provider' ? 'Revoke' : 'Archive'}
-                              onClick={() => openArchiveModal(code)}
-                            >
-                              <Archive className="w-4 h-4" />
-                            </Button>
-                          )
-                        ) : code.deleted_at ? (
+                        {!code.deleted_at && (
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => handleRestore(code)}
+                            title={code.source === 'provider' ? 'Revoke' : 'Archive'}
+                            onClick={() => openArchiveModal(code)}
                           >
-                            <RotateCcw className="w-4 h-4 mr-1" />
-                            Restore
+                            <Archive className="w-4 h-4" />
                           </Button>
-                        ) : (
-                          <>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => openEditModal(code)}
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => openArchiveModal(code)}
-                            >
-                              <Archive className="w-4 h-4" />
-                            </Button>
-                          </>
                         )}
                       </div>
                     </TableCell>
@@ -401,9 +308,7 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
           <DialogHeader>
             <DialogTitle>Create Season Invite Code</DialogTitle>
             <DialogDescription>
-              {atProvider
-                ? 'People who redeem it are admitted and given the season. You see its text once, after creating it.'
-                : 'Create a new invite code for user registration and season access.'}
+              People who redeem it are admitted and given the season. You see its text once, after creating it.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreate}>
@@ -434,13 +339,10 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
                   id="create-invite-code"
                   value={formInviteCode}
                   onChange={(e) => setFormInviteCode(e.target.value)}
-                  placeholder={atProvider ? 'Leave blank to generate one' : 'WELCOME2026'}
-                  required={!atProvider}
-                  maxLength={atProvider ? 64 : 255}
+                  placeholder="Leave blank to generate one"
+                  maxLength={64}
                 />
-                {atProvider && (
-                  <p className="text-xs text-muted-foreground">6 to 32 letters and digits; dashes and spaces are ignored.</p>
-                )}
+                <p className="text-xs text-muted-foreground">6 to 32 letters and digits; dashes and spaces are ignored.</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="create-max-uses">Maximum Uses</Label>
@@ -466,71 +368,6 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
         </DialogContent>
       </Dialog>
 
-      {/* Edit Modal */}
-      <Dialog open={editModalOpen} onOpenChange={setEditModalOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit Invite Code</DialogTitle>
-            <DialogDescription>
-              Update the invite code details.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleEdit}>
-            <div className="space-y-4 py-4">
-              {formError && (
-                <div className="p-3 bg-destructive/10 border border-destructive rounded text-destructive text-sm">
-                  {formError}
-                </div>
-              )}
-              <div className="space-y-2">
-                <Label>Target Season</Label>
-                <Select value={formSeasonId} onValueChange={setFormSeasonId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a season" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {seasons.map((season) => (
-                      <SelectItem key={season.id} value={season.id.toString()}>
-                        {season.pass_name} {season.pass_year}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-invite-code">Invite Code</Label>
-                <Input
-                  id="edit-invite-code"
-                  value={formInviteCode}
-                  onChange={(e) => setFormInviteCode(e.target.value)}
-                  required
-                  maxLength={255}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-max-uses">Maximum Uses</Label>
-                <Input
-                  id="edit-max-uses"
-                  type="number"
-                  value={formMaxUses}
-                  onChange={(e) => setFormMaxUses(e.target.value)}
-                  min="1"
-                  required
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={formSubmitting}>
-                {formSubmitting ? 'Saving...' : 'Save Changes'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
       {/* Archive Confirmation Modal */}
       <Dialog open={archiveModalOpen} onOpenChange={setArchiveModalOpen}>
         <DialogContent>
@@ -539,7 +376,7 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
             <DialogDescription>
               {selectedCode?.source === 'provider'
                 ? `Revoke the invite code "${selectedCode.invite_code}"? Nobody can redeem it afterwards. People who already did keep the season. This can't be undone.`
-                : `Are you sure you want to archive the invite code "${selectedCode?.invite_code ?? ''}"? This will prevent new users from using it, but it can be restored later.`}
+                : `Archive the legacy invite code "${selectedCode?.invite_code ?? ''}"? It already admits nobody; archiving takes it off this list. People who redeemed it keep the season.`}
             </DialogDescription>
           </DialogHeader>
           {formError && (

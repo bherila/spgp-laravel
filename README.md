@@ -4,7 +4,7 @@ A specialized Laravel application for coordinating group purchases of ski passes
 
 ## Features
 
-- **User Authentication**: Secure login and registration with invite code enforcement.
+- **User Authentication**: Sign-in, passwords and passkeys belong to the identity provider embedded at `/auth` ([docs/embedded-auth.md](docs/embedded-auth.md)). People join by redeeming a season invite code there ([docs/season-codes.md](docs/season-codes.md)).
 - **Season Management**: Admin control over pass seasons, deadlines, and pricing.
 - **Season Q&A**: Users can ask questions about seasons in Markdown format. Admins can provide answers, and users can upvote helpful questions.
 - **Pass Request Workflow**:
@@ -89,24 +89,22 @@ Or use multiple terminals:
 
 ## CLI Commands
 
-### Create User
+### Add a person without an invite code
 
-Create a new user with a confirmed email address and optional admin status. This bypasses the invite code requirement.
-
-```bash
-php artisan user:create "Name" "email@example.com" "password" [--admin]
-```
+Add them in the identity provider's directory administration (`/auth/admin/users`, which `/admin/users`
+redirects to) and grant them this application. Their first sign-in here creates the account.
 
 ## Database Schema
 
 The system uses several core tables:
-- `users`: User accounts with `is_admin`; linked to invite codes via `invite_code_user` pivot table.
+- `users`: User accounts with `is_admin`, bound to the identity provider by `oauth_provider` and `oauth_subject`.
 - `seasons`: Definitions for different ski seasons and their deadlines.
 - `season_pass_types`: Pricing and name definitions for passes within a season. Includes 6-tier pricing: (Group, Non-Group New, Non-Group Renewal) x (Early Spring, Late Spring/Summer).
 - `questions`: User questions for seasons, with optional admin answers.
 - `question_upvotes`: Tracks user upvotes on questions.
 - `pass_requests`: Individual requests for passes, tracking passholder details and status.
-- `invite_codes`: Codes required for public registration.
+- `invite_codes`, `invite_code_user`: legacy season invite codes from before codes moved to the identity provider, and who redeemed them. They admit nobody now, but the seasons they gave still count.
+- `season_code_redemptions`: the seasons people redeemed through the identity provider's invite codes.
 - `email_logs`: History of emails sent to users.
 - `auth_audit_log`: Package-owned audit log of authentication activity.
 
