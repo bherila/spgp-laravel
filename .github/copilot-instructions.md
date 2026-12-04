@@ -33,7 +33,7 @@
 - **Testing Safety**: 
   - Tests ALWAYS use SQLite in-memory database (`:memory:`).
   - `Tests\SafeTestCase` enforces this safety at runtime.
-  - See [TESTING.md](TESTING.md) for environment-specific troubleshooting (e.g., `DB_CONNECTION` overrides).
+  - See [TESTING.md](../TESTING.md) for environment-specific troubleshooting (e.g., `DB_CONNECTION` overrides).
   - All Jest unit tests must be located in `/tests-ts`, not `/resources/js`.
 - **Build Workflow**:
   - Backend: `composer install`. Then ask the user before running migrations — see Database Migrations rule below.
