@@ -10,10 +10,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "bherila/auth-laravel": "^0.32.8",
-        "bherila/auth-manager": "0.1.27",
+        "bherila/auth-laravel": "^0.32.10",
+        "bherila/auth-manager": "0.1.30",
         "erusev/parsedown": "^1.7",
-        "laravel/framework": "^13.44.1",
+        "laravel/framework": "^13.45.0",
         "laravel/mcp": "^1.1",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
@@ -109,11 +109,11 @@
             "type": "package",
             "package": {
                 "name": "bherila/auth-manager",
-                "version": "0.1.27",
+                "version": "0.1.30",
                 "type": "project",
                 "require": {
                     "php": "^8.5",
-                    "bherila/auth-laravel": "^0.32.2",
+                    "bherila/auth-laravel": "^0.32.10",
                     "laravel/framework": "^13.44.1",
                     "laravel/passport": "^13.12",
                     "laravel/tinker": "^3.2",
@@ -138,14 +138,14 @@
                 },
                 "dist": {
                     "type": "zip",
-                    "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.27/auth-manager-source-v0.1.27.zip",
-                    "shasum": "0a6fffac48d23cd5bfe582d77adf81e3e89a3db3",
-                    "reference": "9bfe2b2d1ca68893025a54ef3de487f46f7f975e"
+                    "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.30/auth-manager-source-v0.1.30.zip",
+                    "shasum": "ff7317eb541f55c324d208dd6883a0b0799b61fa",
+                    "reference": "a47fbae6f470d49f6699be234bedd6d51d214d67"
                 },
                 "source": {
                     "type": "git",
                     "url": "https://github.com/bherila/auth-manager.git",
-                    "reference": "9bfe2b2d1ca68893025a54ef3de487f46f7f975e"
+                    "reference": "a47fbae6f470d49f6699be234bedd6d51d214d67"
                 }
             }
         }
