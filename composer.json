@@ -10,10 +10,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "bherila/auth-laravel": "^0.32.8",
-        "bherila/auth-manager": "0.1.27",
+        "bherila/auth-laravel": "^0.32.10",
+        "bherila/auth-manager": "0.1.32",
         "erusev/parsedown": "^1.7",
-        "laravel/framework": "^13.44.1",
+        "laravel/framework": "^13.45.0",
         "laravel/mcp": "^1.1",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
@@ -109,12 +109,12 @@
             "type": "package",
             "package": {
                 "name": "bherila/auth-manager",
-                "version": "0.1.27",
+                "version": "0.1.32",
                 "type": "project",
                 "require": {
                     "php": "^8.5",
-                    "bherila/auth-laravel": "^0.32.2",
-                    "laravel/framework": "^13.44.1",
+                    "bherila/auth-laravel": "^0.32.10",
+                    "laravel/framework": "^13.46.0",
                     "laravel/passport": "^13.12",
                     "laravel/tinker": "^3.2",
                     "league/flysystem-aws-s3-v3": "^3.35.3",
@@ -138,14 +138,14 @@
                 },
                 "dist": {
                     "type": "zip",
-                    "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.27/auth-manager-source-v0.1.27.zip",
-                    "shasum": "0a6fffac48d23cd5bfe582d77adf81e3e89a3db3",
-                    "reference": "9bfe2b2d1ca68893025a54ef3de487f46f7f975e"
+                    "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.32/auth-manager-source-v0.1.32.zip",
+                    "shasum": "3139dfabdd2dba46308ad6ae448b767f6c850d19",
+                    "reference": "0b59c4fdb5cef20e2c24dd631df14dd2c36a298b"
                 },
                 "source": {
                     "type": "git",
                     "url": "https://github.com/bherila/auth-manager.git",
-                    "reference": "9bfe2b2d1ca68893025a54ef3de487f46f7f975e"
+                    "reference": "0b59c4fdb5cef20e2c24dd631df14dd2c36a298b"
                 }
             }
         }
