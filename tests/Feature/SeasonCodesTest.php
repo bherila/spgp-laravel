@@ -177,6 +177,96 @@ class SeasonCodesTest extends TestCase
         Http::assertSent(fn ($request): bool => str_contains($request->url(), 'after=8'));
     }
 
+    private static function admission(int $id, string $subject, ?string $invitedBy = null): array
+    {
+        return ['id' => $id, 'subject' => $subject, 'invited_by' => $invitedBy, 'source' => 'code',
+            'admitted_at' => '2026-12-04T10:00:00+00:00', 'payload' => ['season_id' => 12, 'private' => 'hidden-payload']];
+    }
+
+    public function test_invitation_tree_joins_first_admissions_to_local_bindings_only_across_pages(): void
+    {
+        $admin = tap($this->person('admin-subject', true))->save();
+        $holder = tap($this->person('inviter-subject'))->save();
+        $member = tap($this->person('member-subject'))->save();
+        $stranger = tap($this->person('other-subject')->forceFill(['oauth_provider' => 'other']))->save();
+
+        $feed = ['contract_version' => 1, 'application' => 'spgp'];
+        Http::fake(['*' => Http::sequence()
+            ->push([...$feed, 'admissions' => [self::admission(1, 'member-subject', 'inviter-subject')], 'next_after' => 1])
+            ->push([...$feed, 'admissions' => [self::admission(2, 'inviter-subject', 'other-subject'),
+                self::admission(3, 'other-subject'), self::admission(4, 'absent-subject')], 'next_after' => null])]);
+
+        $response = $this->actingAs($admin)->getJson('/api/admin/invites/tree')->assertOk()
+            ->assertJsonCount(2, 'members')
+            ->assertJsonPath('members.0.id', $holder->id)->assertJsonPath('members.0.parent', null)
+            ->assertJsonPath('members.1.id', $member->id)->assertJsonPath('members.1.parent', $holder->id)
+            ->assertJsonPath('members.1.source', 'code')
+            ->assertDontSee($stranger->name)->assertDontSee($member->email)->assertDontSee('member-subject')->assertDontSee('hidden-payload');
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), 'after=1'));
+        $this->assertDatabaseCount('season_code_redemptions', 0);
+    }
+
+    public function test_an_interrupted_feed_does_not_present_a_partial_tree(): void
+    {
+        $admin = tap($this->person('41', true))->save();
+        Http::fake(['*' => Http::sequence()
+            ->push(['contract_version' => 1, 'application' => 'spgp', 'admissions' => [self::admission(1, '41')], 'next_after' => 1])
+            ->push('', 500)]);
+        $this->actingAs($admin)->getJson('/api/admin/invites/tree')->assertServiceUnavailable()->assertJsonMissingPath('members');
+        $this->getJson('/api/admin/invites/redemptions')->assertOk();
+    }
+
+    public function test_redemption_history_keeps_archived_and_new_codes_distinct_and_never_exposes_code_text(): void
+    {
+        $admin = tap($this->person('admin-subject', true))->save();
+        $user = tap($this->person())->save();
+        $earlier = $this->laterSeason();
+        $later = $this->laterSeason();
+        $legacy = InviteCode::create(['season_id' => $earlier->id, 'invite_code' => 'HiddenLegacy', 'max_number_of_uses' => 3]);
+        $legacy->users()->attach($user->id, ['created_at' => now()->subDay()]);
+        $legacy->delete();
+        $earlier->delete();
+        app(SeasonCodeRedemptions::class)->record($user, $legacy->id, ['season_id' => $later->id], now());
+        $response = $this->actingAs($admin)->getJson('/api/admin/invites/redemptions')->assertOk()
+            ->assertJsonCount(2, 'records')->assertJsonPath('more', false)
+            ->assertJsonPath('records.0.source', 'provider')->assertJsonPath('records.0.season', $later->display_name)
+            ->assertJsonPath('records.1.source', 'legacy')->assertJsonPath('records.1.season', $earlier->display_name)
+            ->assertDontSee('HiddenLegacy')->assertDontSee($user->email)->assertDontSee('oauth_subject');
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        $this->assertDatabaseCount('invite_code_user', 1);
+        $this->assertDatabaseCount('season_code_redemptions', 1);
+    }
+
+    public function test_redemption_history_paginates_tied_timestamps_across_legacy_and_current_rows(): void
+    {
+        $admin = tap($this->person('admin-subject', true))->save();
+        $user = tap($this->person())->save();
+        $season = $this->laterSeason();
+        $at = now()->startOfSecond();
+        $legacy = InviteCode::create(['season_id' => $season->id, 'invite_code' => 'History', 'max_number_of_uses' => 1]);
+        $legacy->users()->attach($user->id, ['created_at' => $at]);
+        for ($code = 1; $code <= 50; $code++) {
+            app(SeasonCodeRedemptions::class)->record($user, $code, ['season_id' => $season->id], $at);
+        }
+        $first = $this->actingAs($admin)->getJson('/api/admin/invites/redemptions')
+            ->assertOk()->assertJsonCount(50, 'records')->assertJsonPath('more', true);
+        $last = $this->getJson('/api/admin/invites/redemptions?page=2')
+            ->assertOk()->assertJsonCount(1, 'records')->assertJsonPath('more', false);
+        $keys = collect([...$first->json('records'), ...$last->json('records')])->map(fn ($row) => $row['source'].$row['id']);
+        $this->assertCount(51, $keys->unique());
+    }
+
+    public function test_reading_the_tree_and_history_requires_an_administrator(): void
+    {
+        Http::fake();
+        $person = tap($this->person())->save();
+        $this->actingAs($person)->getJson('/api/admin/invites/tree')->assertForbidden();
+        $this->getJson('/api/admin/invites/redemptions')->assertForbidden();
+        $this->actingAs(User::factory()->admin()->create())->getJson('/api/admin/invites/tree')->assertForbidden();
+        Http::assertNothingSent();
+    }
+
     public function test_an_administrator_creates_a_season_code_at_the_provider_and_sees_it_once(): void
     {
         $admin = tap($this->person('42', true))->save();

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\EmailLogController;
 use App\Http\Controllers\Admin\InviteCodeController;
+use App\Http\Controllers\Admin\InviteHistoryController;
 use App\Http\Controllers\Admin\PromoCodeRepositoryController;
 use App\Http\Controllers\Admin\SeasonController;
 use App\Http\Controllers\Admin\SeasonPassTypeController;
@@ -91,6 +92,8 @@ Route::middleware(['web', 'auth', 'agreement'])->group(function () {
     // Admin API routes
     Route::prefix('admin')->middleware('can:admin')->group(function () {
         // Invite codes
+        Route::get('/invites/tree', [InviteHistoryController::class, 'tree'])->middleware('throttle:10,1,admin-invite-tree');
+        Route::get('/invites/redemptions', [InviteHistoryController::class, 'redemptions'])->middleware('throttle:60,1,admin-invite-redemptions');
         Route::get('/invites/list', [InviteCodeController::class, 'list']);
         Route::post('/invites', [InviteCodeController::class, 'store']);
         Route::delete('/invites/{id}', [InviteCodeController::class, 'archive']);
