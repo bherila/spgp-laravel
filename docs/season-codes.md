@@ -16,6 +16,17 @@ the payload and decides who has which season.
 
 This application collects no passwords: the provider owns credentials ([embedded auth](embedded-auth.md)).
 
+## Choosing the right code
+
+The user and admin MCP servers handle pass requests. Assigning a pass code there does
+not invite a user or grant a season. To invite someone for a season, choose the season
+in `/admin/invites` and use the registration flow below. A provider client grant alone
+does not record a season redemption.
+
+The [embedded provider](embedded-auth.md) issues and revokes the invite code. This
+application checks the season payload and records the entitlement. Keep the one-time
+display of the code in the admin browser and out of agent conversations and logs.
+
 ## Getting in with a season code
 
 1. The person opens `/register`, usually from a link carrying the code (`/register?code=<code>`), or
