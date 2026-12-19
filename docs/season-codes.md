@@ -27,6 +27,29 @@ The [embedded provider](embedded-auth.md) issues and revokes the invite code. Th
 application checks the season payload and records the entitlement. Keep the one-time
 display of the code in the admin browser and out of agent conversations and logs.
 
+## Invitation tree and redemption history
+
+On `/admin/invites`, select a report to load it. Both reports are read-only and restricted to
+application administrators. Provider administration requires its own administrator session.
+
+- **Invitation tree** follows the provider's first admissions. It shows only people with a
+  matching local account and provider subject. A missing inviter leaves a root. Later
+  redemptions never reassign a member. The tree checks up to 2,500 admissions and refuses
+  to show partial counts when a page fails or the limit is exceeded.
+- **Redemption history** shows 50 local records per page, including archived legacy codes
+  and provider redemptions recorded before revocation. Legacy timestamps may reflect the
+  creation of the account. This report remains available when the provider cannot be read.
+
+Codes created through this application have no owner. Creating a code does not make the
+administrator its inviter. Where attribution is needed, a provider administrator can use the
+provider's application access API to create a code with both an eligible owner and a payload
+such as `{"season_id": 12}`. The owner is credited only when that code admits the person for
+the first time. The season comes from the redemption regardless of who originally invited them.
+
+Use the **invitation permissions and limits** link to inspect the application's invite rules
+at the provider. Those rules do not replace this application's administrator requirement for
+managing season codes. Neither report changes any code, permission or season.
+
 ## Getting in with a season code
 
 1. The person opens `/register`, usually from a link carrying the code (`/register?code=<code>`), or

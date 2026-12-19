@@ -4,6 +4,7 @@ import { Archive, Plus } from 'lucide-react';
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { InviteHistory } from '@/admin/InviteHistory';
 import MainTitle from '@/components/MainTitle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -61,6 +62,7 @@ interface InviteCode {
 }
 
 interface AdminInvitesData {
+  providerApplicationsUrl: string;
   inviteCodes: InviteCode[];
   seasons: Season[];
   providerError: string | null;
@@ -216,6 +218,8 @@ function AdminInvites({ initialData }: AdminInvitesProps) {
           Create Invite Code
         </Button>
       </div>
+
+      <InviteHistory providerApplicationsUrl={initialData.providerApplicationsUrl} />
 
       <div className="mb-4 flex items-center gap-2">
         <input
