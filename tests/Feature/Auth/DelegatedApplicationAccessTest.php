@@ -10,6 +10,7 @@ use BWH\Auth\OAuth\DelegatedAccess\NonceStore;
 use BWH\AuthManager\Embedded\EmbeddedContext;
 use BWH\AuthManager\Models\RegisteredApplication;
 use BWH\AuthManager\Models\User as ProviderUser;
+use BWH\AuthManager\Services\AccessLists\DelegatedRolesUpgrade;
 use BWH\AuthManager\Services\DelegatedAccess\ActorAssertion;
 use BWH\AuthManager\Services\OAuthClientGrantService;
 use Illuminate\Http\Client\Request as ClientRequest;
@@ -43,6 +44,8 @@ class DelegatedApplicationAccessTest extends EmbeddedAuthTestCase
             $actor->forceFill(['user_role' => 'user,access-manage:spgp'])->save();
             $application = RegisteredApplication::create(['key' => 'spgp', 'name' => 'SPGP', 'launch_url' => self::ORIGIN, 'enabled' => true]);
             $application->clients()->attach($client->getKey());
+            // This legacy fixture was created after provider migrations ran.
+            app(DelegatedRolesUpgrade::class)->run();
             $target = ProviderUser::factory()->create(['user_role' => 'user']);
             app(OAuthClientGrantService::class)->grant((string) $target->id, (string) $client->getKey());
 
