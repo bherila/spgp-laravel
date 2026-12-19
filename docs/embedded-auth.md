@@ -78,9 +78,31 @@ recovery. This application keeps only what is its own:
 4. Give the managing provider people `access-manage:spgp`
    (`auth-manager:user-roles <email> --add=access-manage:spgp`), then re-cache config.
 
+## Invitation reports over MCP
+
+Provider administrators can use the embedded provider's read-only invitation tools at
+`/auth/api/mcp/invitations`. In **Applications**, select the application, review the
+invitation tree under **Who may invite**, then choose **Connect for 10 minutes**.
+The connection shares member names and referral relationships with a trusted client.
+Use the displayed URL and private bearer field. Keep the token out of chats and logs.
+Neither an application administrator session nor a pass request token grants this access.
+
+The provider package includes a standalone runner. PHP workers need `proc_open` and
+Node 22 or 24 on PATH, or an absolute path set in `AUTH_MANAGER_INVITATION_NODE` before
+caching configuration. Connection creation checks the worker. To verify a deployment,
+use **search** with `() => operations` and **execute** with
+`() => invitations.call("manage")`. Expect the selected application's management path
+under the mount. Revoke the connection and check that the next call returns 401.
+
+To roll back these reports, restore the previous verified application build including
+both dependency lock files, vendor packages and assets. Rebuild configuration with
+owner-only permissions. The reports add no tables or entitlement writes. Keep the
+provider database and both generations of redemption records in place.
+
 ## Deploys
 
-After caching config, the deploy script runs `spgp:check-auth-deployable`. It fails when the
+The deploy script caches config with owner-only permissions (0600). The PHP worker must run
+as that account. Before migrations, the deploy runs `spgp:check-auth-deployable`. It fails when the
 signing keys are missing or inside the application, because the deploy replaces `storage/` with
 the release's copy and keys there would be wiped. Then it runs this application's migrations and
 `auth-manager:migrate --force`. The scheduler (`schedule:run` every minute) must be installed,

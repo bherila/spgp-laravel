@@ -36,6 +36,7 @@ class InviteCodeController extends Controller
 
         return view('admin.invites', ['pageData' => [
             'inviteCodes' => $codes,
+            'providerApplicationsUrl' => route('auth-manager.admin.applications', [], false),
             'seasons' => $passRequests->seasons($request->user()),
             'providerError' => $providerError,
         ]]);

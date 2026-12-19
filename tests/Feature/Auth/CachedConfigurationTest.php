@@ -33,6 +33,15 @@ class CachedConfigurationTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_deploy_protects_the_configuration_before_the_next_provider_check(): void
+    {
+        $deploy = file_get_contents(base_path('.github/workflows/deploy.yml'));
+        $protect = '(umask 077 && "$PHP_BIN" artisan config:cache)'."\n".'chmod 600 bootstrap/cache/config.php';
+        $beforeCheck = Str::before($deploy, '"$PHP_BIN" artisan spgp:check-auth-deployable');
+        $this->assertNotSame($deploy, $beforeCheck);
+        $this->assertStringContainsString($protect, preg_replace('/^[ ]+/m', '', $beforeCheck));
+    }
+
     public function test_the_provider_loads_from_a_cached_configuration_with_no_environment(): void
     {
         $this->artisanProcess(['config:cache'], [
@@ -42,6 +51,7 @@ class CachedConfigurationTest extends TestCase
             'AUTH_MANAGER_EMBEDDED_KEYS_PATH' => $this->directory.'/keys',
         ]);
         $this->assertFileExists($this->directory.'/config.php');
+        chmod($this->directory.'/config.php', 0600);
 
         // As after the deploy: the configuration is cached and nothing is in the environment.
         $check = $this->artisanProcess(['spgp:check-auth-deployable'], ['APP_URL' => false, 'AUTH_MANAGER_OAUTH_ISSUER' => false, 'AUTH_MANAGER_EMBEDDED_KEYS_PATH' => false]);

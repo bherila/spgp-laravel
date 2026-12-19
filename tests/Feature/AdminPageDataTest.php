@@ -28,6 +28,7 @@ class AdminPageDataTest extends TestCase
         $this->actingAs($admin);
 
         $invites = $this->pageData('/admin/invites');
+        $this->assertSame('/auth/admin/applications', $invites['providerApplicationsUrl']);
         $seasons = $this->pageData('/admin/seasons');
 
         $this->assertSame($this->getJson('/api/admin/invites/list')->assertOk()->json(), $invites['inviteCodes']);
