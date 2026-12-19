@@ -80,7 +80,8 @@ recovery. This application keeps only what is its own:
 
 ## Deploys
 
-After caching config, the deploy script runs `spgp:check-auth-deployable`. It fails when the
+The deploy script caches config with owner-only permissions (0600). The PHP worker must run
+as that account. Before migrations, the deploy runs `spgp:check-auth-deployable`. It fails when the
 signing keys are missing or inside the application, because the deploy replaces `storage/` with
 the release's copy and keys there would be wiped. Then it runs this application's migrations and
 `auth-manager:migrate --force`. The scheduler (`schedule:run` every minute) must be installed,

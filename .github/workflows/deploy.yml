@@ -146,7 +146,8 @@ jobs:
           test -x "$PHP_BIN"
           test "$("$PHP_BIN" -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')" = "8.5"
           "$PHP_BIN" artisan config:clear
-          "$PHP_BIN" artisan config:cache
+          (umask 077 && "$PHP_BIN" artisan config:cache)
+          chmod 600 bootstrap/cache/config.php
           # The identity provider's signing keys must live outside this rsync'd tree, and its
           # tables migrate separately (docs/embedded-auth.md).
           "$PHP_BIN" artisan spgp:check-auth-deployable
