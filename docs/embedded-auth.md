@@ -45,6 +45,21 @@ recovery. This application keeps only what is its own:
   (`BHERILA_AUTH_PROVIDER_IDENTITY_ENABLED`, then a recorded cutover), a session whose person the
   provider has disabled, deleted, reset or ungranted is ended.
 
+## Optional upstream sign-in
+
+With federation enabled, register the **embedded provider** as a client of the upstream
+directory. Use the callback displayed at `/auth/admin/federation`, including the mount prefix
+(`https://app.example.test/auth/login/federation/example/callback` for key `example`).
+Keep the secret in deployment configuration. The application's own `/oauth/callback` and
+client credentials stay unchanged.
+
+Start with a preferred exact-domain rule and ask before continuing. Check that a subdomain
+stays local, that a matching address still offers local sign-in, and that the upstream client
+has only the intended grants. A domain match offers a choice. It grants no access.
+To link, continue upstream, prove the local account in the same browser and explicitly
+confirm the link. Sign out of the provider and sign in again through the linked identity
+to check the complete path. Keep local recovery available. Disable the rule to stop routing.
+
 ## Configuration
 
 | Setting | Value |
