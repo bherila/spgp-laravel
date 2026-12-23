@@ -35,8 +35,12 @@ recovery. This application keeps only what is its own:
   directory through delegated access (auth-laravel's contract v3,
   `App\Services\Auth\DelegatedApplicationAccess`). It changes only that flag.
   - A provider person with `access-manage:spgp` who is also an eligible administrator here
-    (`is_admin`, and bound to the provider) can grant or remove it for others, after recent
-    re-confirmation.
+    (`is_admin`, and bound to the provider) can grant or remove it for others, after a recent
+    sign-in. The provider now uses the shared sign-in window for delegated access changes.
+    After it expires, follow **Sign in again** to return to the access page.
+    The default is 15 minutes. Set `AUTH_MANAGER_FRESH_SIGN_IN_MINUTES=5`
+    on the provider to keep the previous five-minute window for access changes.
+    This setting also applies to other actions requiring a fresh sign-in.
   - Nobody can change their own role, and the last eligible administrator can't be removed.
   - Every change is audited on both sides.
 - Admin impersonation was removed. A provider-issued replacement is specified in
