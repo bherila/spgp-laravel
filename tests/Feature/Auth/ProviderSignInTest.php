@@ -108,7 +108,7 @@ class ProviderSignInTest extends TestCase
         foreach (['/logout', '/api/logout'] as $path) {
             $this->actingAs(User::factory()->create(['oauth_provider' => 'spgp', 'oauth_subject' => (string) random_int(1000, 9999)]));
 
-            $this->post($path)->assertRedirect();
+            $this->assertProviderSignOut($this->post($path));
 
             $this->assertGuest();
         }
@@ -216,13 +216,21 @@ class ProviderSignInTest extends TestCase
         ];
     }
 
-    public function test_normal_and_expired_sign_out_end_the_embedded_provider_session(): void
+    private function assertProviderSignOut(TestResponse $response): void
     {
         $target = 'https://app.example.test/auth/oauth/end-session?client_id=spgp-client&post_logout_redirect_uri='.urlencode(url('/'));
+        $response->assertOk()
+            ->assertSee('<meta http-equiv="refresh" content="0;url='.e($target).'">', false)
+            ->assertSee('href="'.e($target).'"', false);
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+    }
+
+    public function test_normal_and_expired_sign_out_end_the_embedded_provider_session(): void
+    {
         foreach (['/logout', '/api/logout'] as $path) {
-            $this->actingAs(User::factory()->create())->post($path)->assertRedirect($target);
+            $this->assertProviderSignOut($this->actingAs(User::factory()->create())->post($path));
             $this->assertGuest();
-            $this->post($path)->assertRedirect($target);
+            $this->assertProviderSignOut($this->post($path));
             $this->assertGuest();
         }
     }
@@ -240,16 +248,17 @@ class ProviderSignInTest extends TestCase
         });
 
         foreach (['/logout', '/api/logout'] as $path) {
-            $this->withHeaders(['Sec-Fetch-Site' => 'same-origin'])->post($path)->assertRedirectContains('/auth/oauth/end-session?');
+            $this->assertProviderSignOut($this->withHeaders(['Sec-Fetch-Site' => 'same-origin'])->post($path));
             $this->withHeaders(['Sec-Fetch-Site' => 'cross-site'])->post($path)->assertStatus(419);
         }
     }
 
     public function test_logout_then_launch_starts_a_new_flow_without_the_previous_local_identity(): void
     {
-        $this->actingAs(User::factory()->create())
+        $response = $this->actingAs(User::factory()->create())
             ->withSession(['oauth.login.state' => 'old-state', 'oauth.login.code_verifier' => 'old-verifier'])
-            ->post('/logout')->assertRedirectContains('/auth/oauth/end-session?');
+            ->post('/logout');
+        $this->assertProviderSignOut($response);
         $this->assertGuest();
 
         $this->get('/login')->assertRedirectContains('/auth/oauth/authorize?');

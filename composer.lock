@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "78d80a826519be191952251c1aee2694",
+    "content-hash": "4ec4597b78fe142ed2ebb2235af37bfa",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -161,16 +161,16 @@
         },
         {
             "name": "bherila/auth-laravel",
-            "version": "v0.35.2",
+            "version": "v0.35.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bherila/auth-laravel.git",
-                "reference": "fc498d52206a4151b899479c898c8424e72a9e20"
+                "reference": "59547064171d965802193a437ea38d0a9728d6bc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bherila/auth-laravel/zipball/fc498d52206a4151b899479c898c8424e72a9e20",
-                "reference": "fc498d52206a4151b899479c898c8424e72a9e20",
+                "url": "https://api.github.com/repos/bherila/auth-laravel/zipball/59547064171d965802193a437ea38d0a9728d6bc",
+                "reference": "59547064171d965802193a437ea38d0a9728d6bc",
                 "shasum": ""
             },
             "require": {
@@ -222,25 +222,26 @@
                 "issues": "https://github.com/bherila/auth-laravel/issues",
                 "source": "https://github.com/bherila/auth-laravel"
             },
-            "time": "2026-12-24T03:02:04+00:00",
-            "published-time": "2026-12-24T03:02:12+00:00"
+            "time": "2026-12-26T13:06:34+00:00",
+            "published-time": "2026-12-26T13:21:45+00:00"
         },
         {
             "name": "bherila/auth-manager",
-            "version": "0.1.49",
+            "version": "0.1.57",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bherila/auth-manager.git",
-                "reference": "33538aecf529edf2877fb33d035be01eb0cfb472"
+                "reference": "9afe04f3e496f9364a57c219f80986df12c07de2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.49/auth-manager-source-v0.1.49.zip",
-                "reference": "33538aecf529edf2877fb33d035be01eb0cfb472",
-                "shasum": "3f6503f8dd25a7bdab4f8d32d831808ba5dacd3c"
+                "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.57/auth-manager-source-v0.1.57.zip",
+                "reference": "9afe04f3e496f9364a57c219f80986df12c07de2",
+                "shasum": "28d5bc1e6953b0ced580fc1f141ab6f314c67f8a"
             },
             "require": {
                 "bherila/auth-laravel": "^0.35.1",
+                "bherila/ui": "^0.2.1",
                 "firebase/php-jwt": "^7.3",
                 "laravel/framework": "^13.46.0",
                 "laravel/passport": "^13.13",
@@ -266,6 +267,55 @@
                     "BWH\\AuthManager\\Database\\Seeders\\": "database/seeders/"
                 }
             }
+        },
+        {
+            "name": "bherila/ui",
+            "version": "v0.2.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/bherila/ui.git",
+                "reference": "72c4c1dbe55687287e1bf12dadb695e4c1346a73"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/bherila/ui/zipball/72c4c1dbe55687287e1bf12dadb695e4c1346a73",
+                "reference": "72c4c1dbe55687287e1bf12dadb695e4c1346a73",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/support": "^13.0",
+                "illuminate/view": "^13.0",
+                "php": "^8.5"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.33.0",
+                "orchestra/testbench": "^11.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "BWH\\Ui\\UiServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "BWH\\Ui\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Shared look and Blade components for BWH applications.",
+            "homepage": "https://github.com/bherila/ui",
+            "support": {
+                "issues": "https://github.com/bherila/ui/issues",
+                "source": "https://github.com/bherila/ui"
+            },
+            "time": "2026-12-24T20:00:26+00:00",
+            "published-time": "2026-12-24T20:00:37+00:00"
         },
         {
             "name": "brick/math",
