@@ -23,3 +23,10 @@ Schedule::command('spgp:sync-season-code-redemptions')
 
 // Keep delegated access replay storage bounded, even while delegated access is switched off.
 Schedule::command('bherila-auth:prune-delegated-nonces')->daily()->onOneServer()->withoutOverlapping();
+
+// Moves accounts here when two accounts of one person are merged at the identity provider.
+Schedule::command('bherila-auth:consume-identity-merges')
+    ->everyFiveMinutes()
+    ->onOneServer()
+    ->withoutOverlapping(30)
+    ->runInBackground();

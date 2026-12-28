@@ -10,8 +10,8 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "bherila/auth-laravel": "^0.35.4",
-        "bherila/auth-manager": "0.1.58",
+        "bherila/auth-laravel": "^0.35.6",
+        "bherila/auth-manager": "0.1.60",
         "erusev/parsedown": "^1.7",
         "laravel/framework": "^13.45.0",
         "laravel/mcp": "^1.1",
@@ -109,11 +109,11 @@
             "type": "package",
             "package": {
                 "name": "bherila/auth-manager",
-                "version": "0.1.58",
+                "version": "0.1.60",
                 "type": "project",
                 "require": {
                     "php": "^8.5",
-                    "bherila/auth-laravel": "^0.35.4",
+                    "bherila/auth-laravel": "^0.35.5",
                     "bherila/ui": "^0.3.0",
                     "firebase/php-jwt": "^7.3",
                     "laravel/framework": "^13.46.0",
@@ -140,14 +140,14 @@
                 },
                 "dist": {
                     "type": "zip",
-                    "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.58/auth-manager-source-v0.1.58.zip",
-                    "reference": "15d33dbeb1c9c2ee2e5a9403997a6edb6ce9b28d",
-                    "shasum": "f10461364b2f1b5839731ae4015020688d4402d4"
+                    "url": "https://github.com/bherila/auth-manager/releases/download/v0.1.60/auth-manager-source-v0.1.60.zip",
+                    "reference": "bb771c07cb61e2f45f1169c0bb3c105307caaf18",
+                    "shasum": "11c2f2895d48347cfcc46588ddfacfdecc020de0"
                 },
                 "source": {
                     "type": "git",
                     "url": "https://github.com/bherila/auth-manager.git",
-                    "reference": "15d33dbeb1c9c2ee2e5a9403997a6edb6ce9b28d"
+                    "reference": "bb771c07cb61e2f45f1169c0bb3c105307caaf18"
                 }
             }
         }

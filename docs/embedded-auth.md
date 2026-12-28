@@ -125,7 +125,7 @@ as that account. Before migrations, the deploy runs `spgp:check-auth-deployable`
 signing keys are missing or inside the application, because the deploy replaces `storage/` with
 the release's copy and keys there would be wiped. Then it runs this application's migrations and
 `auth-manager:migrate --force`. The scheduler (`schedule:run` every minute) must be installed,
-for the season-code redemption feed and the provider's own scheduled jobs.
+for the season-code redemption feed, accounts merged at the provider and the provider's own scheduled jobs.
 
 ## History: the move from local accounts (2026-11-30)
 
