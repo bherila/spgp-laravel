@@ -21,6 +21,10 @@ Route::get('/', function () {
     return redirect('/login');
 });
 
+// Public legal pages
+Route::view('/privacy', 'legal.privacy')->name('privacy');
+Route::view('/terms', 'legal.terms')->name('terms');
+
 // Registration is a season invite code redeemed at the identity provider's /auth/codes, which
 // admits the person; this only sends people there (docs/season-codes.md).
 Route::get('/register', [AuthController::class, 'showRegister'])->middleware('guest')->name('register');
